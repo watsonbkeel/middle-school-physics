@@ -1,0 +1,2358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>粤理通 · 广东初中物理 AI 智能学习计划与互动学堂</title>
+<style>
+  :root {
+    --bg: #f5f7fb;
+    --surface: #ffffff;
+    --surface-soft: #f8fafc;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-3: #64748b;
+    --border: #e2e8f0;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --accent: #0891b2;
+    --success: #059669;
+    --success-soft: #ecfdf5;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.10);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, select { font-family: inherit; }
+
+  /* Topbar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1080px; margin: 0 auto; padding: 10px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .brand-logo {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #2563eb, #0891b2);
+    color: #fff; font-weight: 800; font-size: 15px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+  }
+  .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+  .brand-sub { font-size: 11px; color: var(--ink-3); }
+
+  .gd-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .seg-group { display: inline-flex; align-items: center; background: #eef2f7; padding: 3px; border-radius: 9px; gap: 2px; }
+  .seg-label { font-size: 11px; color: var(--ink-3); padding: 0 5px; font-weight: 600; }
+  .seg-btn { padding: 4px 9px; font-size: 12px; font-weight: 600; border-radius: 7px; color: var(--ink-2); transition: all 0.15s; }
+  .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(15,23,42,0.09); }
+
+  .nav-strip {
+    max-width: 1080px; margin: 0 auto; padding: 0 16px;
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  }
+  .nav-strip::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    padding: 10px 16px; font-size: 14px; font-weight: 700; color: var(--ink-3);
+    border-bottom: 3px solid transparent; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s;
+  }
+  .nav-tab:hover { color: var(--ink); }
+  .nav-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+  .nav-badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px; }
+
+  /* Main Container (calm focused max-width) */
+  .container { max-width: 1080px; margin: 20px auto 64px; padding: 0 16px; }
+  .view { display: none; animation: fadeIn 0.2s ease; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Reusable UI */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; }
+  .card + .card { margin-top: 16px; }
+  .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .pill-blue { background: var(--primary-soft); color: var(--primary); }
+  .pill-green { background: var(--success-soft); color: var(--success); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-red { background: var(--danger-soft); color: var(--danger); }
+  .pill-purple { background: var(--purple-soft); color: var(--purple); }
+  .pill-gray { background: #f1f5f9; color: var(--ink-2); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 18px; border-radius: 11px; font-size: 13px; font-weight: 700; transition: all 0.15s; }
+  .btn-lg { padding: 13px 24px; font-size: 15px; border-radius: 12px; }
+  .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.24); }
+  .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+  .btn-outline { background: #fff; color: var(--ink-2); border: 1.5px solid var(--border); }
+  .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+  .btn-success { background: var(--success); color: #fff; box-shadow: 0 4px 12px rgba(5,150,105,0.22); }
+  .btn-warn { background: var(--warn); color: #fff; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+
+  .progress-wrap { display: flex; align-items: center; gap: 10px; }
+  .progress-bar { flex: 1; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+  .progress-text { font-size: 12px; font-weight: 800; min-width: 38px; text-align: right; }
+
+  /* VIEW 1: 今日计划首页（克制清爽、首屏聚焦今日任务） */
+  .plan-strip {
+    background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px 20px; box-shadow: var(--shadow); margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;
+  }
+  .plan-strip-left { flex: 1; min-width: 260px; }
+  .plan-meta-row { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+  .plan-meta-row strong { color: var(--ink); }
+
+  .today-hero {
+    background: linear-gradient(130deg, #0f172a 0%, #1e3a8a 58%, #0e7490 100%);
+    color: #fff; border-radius: 20px; padding: 26px 28px; margin-bottom: 18px;
+    box-shadow: var(--shadow-lg); display: grid; grid-template-columns: 1.55fr 0.85fr; gap: 22px; align-items: center;
+  }
+  .today-hero.review-hero { background: linear-gradient(130deg, #312e81 0%, #6d28d9 58%, #0891b2 100%); }
+  .today-hero.exam-hero { background: linear-gradient(130deg, #7f1d1d 0%, #b45309 55%, #1e3a8a 100%); }
+  .quick-scene-bar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 12px; padding: 10px 14px;
+    background: #fff; border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow);
+  }
+  .scene-label { font-size: 12px; font-weight: 800; color: var(--ink-3); margin-right: 2px; }
+  .scene-pill {
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: #f1f5f9; color: var(--ink-2); border: 1.5px solid transparent; transition: all 0.15s;
+  }
+  .scene-pill:hover { border-color: #93c5fd; color: var(--primary); background: var(--primary-soft); }
+  .scene-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 3px 10px rgba(37,99,235,0.22); }
+  .scene-pill.scene-hot.active { background: linear-gradient(135deg, #ea580c, #dc2626); border-color: transparent; }
+  .today-day-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  }
+  .today-hero h1 { font-size: 24px; line-height: 1.3; margin: 10px 0 8px; }
+  .today-hero p { font-size: 13px; color: rgba(255,255,255,0.86); }
+  .today-mini-steps { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .mini-step {
+    background: rgba(255,255,255,0.12); padding: 5px 10px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; color: #e0f2fe;
+  }
+  .today-cta-box {
+    background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+  }
+
+  /* Compact Schedule List */
+  .sched-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .f-pill { padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #f1f5f9; color: var(--ink-2); }
+  .f-pill.active { background: var(--primary); color: #fff; }
+
+  details.week-group { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
+  details.week-group + details.week-group { margin-top: 10px; }
+  details.week-group summary {
+    padding: 11px 15px; background: var(--surface-soft); font-size: 13px; font-weight: 800;
+    cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center;
+  }
+  details.week-group summary::-webkit-scrollbar { display: none; }
+  details.week-group summary::-webkit-details-marker { display: none; }
+  .day-row {
+    display: grid; grid-template-columns: 74px 72px 1fr auto; gap: 10px; align-items: center;
+    padding: 11px 15px; border-top: 1px solid #f1f5f9; cursor: pointer; transition: background 0.14s;
+  }
+  .day-row:hover { background: #f8fafc; }
+  .day-row.is-current { background: #eff6ff; border-left: 4px solid var(--primary); }
+  .day-row.is-done { opacity: 0.78; }
+  .day-num { font-size: 13px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .day-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .day-sub { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+
+  /* Collapsible 15-Module Directory Drawer */
+  details.dir-drawer {
+    margin-top: 18px; background: #fff; border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; box-shadow: var(--shadow);
+  }
+  details.dir-drawer summary {
+    padding: 14px 18px; font-size: 14px; font-weight: 800; cursor: pointer;
+    list-style: none; display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface-soft);
+  }
+  details.dir-drawer summary::-webkit-details-marker { display: none; }
+  .dir-body { padding: 16px 18px; }
+  .dir-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .dir-card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: var(--surface-soft);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 8px; cursor: pointer; transition: all 0.15s;
+  }
+  .dir-card:hover { border-color: var(--primary); background: #fff; box-shadow: var(--shadow); }
+  .search-input { padding: 7px 13px; border-radius: 999px; border: 1.5px solid var(--border); font-size: 12px; min-width: 210px; outline: none; }
+
+  /* VIEW 2: 沉浸学习（4步单步引导流，反信息堆砌） */
+  .learn-ctx-bar {
+    background: #fff; border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 16px; margin-bottom: 14px; box-shadow: var(--shadow);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .select-box { padding: 6px 11px; border-radius: 9px; border: 1.5px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; color: var(--ink); max-width: 260px; }
+
+  .stepper {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+  }
+  .stepper.three-step { grid-template-columns: repeat(3, 1fr); }
+  .step-tab {
+    background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 11px 12px; text-align: left; display: flex; align-items: center; gap: 9px;
+    transition: all 0.15s;
+  }
+  .step-tab:hover { border-color: #93c5fd; }
+  .step-tab.active { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 3px 12px rgba(37,99,235,0.12); }
+  .step-tab.done { border-color: #a7f3d0; background: #f0fdf4; }
+  .step-circle {
+    width: 26px; height: 26px; border-radius: 50%; background: #e2e8f0; color: var(--ink-2);
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .step-tab.active .step-circle { background: var(--primary); color: #fff; }
+  .step-tab.done .step-circle { background: var(--success); color: #fff; }
+  .step-name { font-size: 13px; font-weight: 800; }
+  .step-hint { font-size: 11px; color: var(--ink-3); }
+
+  .step-footer-bar {
+    margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+
+  /* Video Player inside Step 1 */
+  .video-screen {
+    position: relative; border-radius: 14px; overflow: hidden;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: #fff; padding: 20px; min-height: 220px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .video-watermark { position: absolute; top: 10px; right: 14px; font-size: 10px; color: rgba(255,255,255,0.34); font-weight: 600; }
+  .video-stage-badge { display: inline-flex; background: rgba(37,99,235,0.88); padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; width: fit-content; }
+  .video-visual-title { font-size: 18px; font-weight: 800; margin: 10px 0 6px; }
+  .video-visual-desc { font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+  .video-subtitle { margin-top: 14px; background: rgba(0,0,0,0.56); border: 1px solid rgba(255,255,255,0.14); padding: 10px 14px; border-radius: 10px; font-size: 13px; color: #fde68a; font-weight: 600; }
+  .video-controls { margin-top: 12px; display: flex; align-items: center; gap: 10px; }
+  .play-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; flex-shrink: 0; }
+  .timeline-bar { flex: 1; height: 8px; background: #e2e8f0; border-radius: 999px; cursor: pointer; overflow: hidden; }
+  .timeline-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #06b6d4); border-radius: 999px; transition: width 0.2s; }
+  .time-label { font-size: 12px; font-weight: 700; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .chapter-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .chapter-pill { text-align: left; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 12px; }
+  .chapter-pill.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: 700; }
+
+  .mnemonic-box { background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1px solid #c7d2fe; border-radius: 12px; padding: 13px 16px; margin-top: 14px; font-size: 13px; }
+  .formula-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 12px; }
+  .formula-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 10px; padding: 11px 13px; }
+  .note-formula { display: inline-block; margin: 4px 0 6px; padding: 3px 9px; border-radius: 6px; background: #e0f2fe; color: #0369a1; font-weight: 800; font-size: 12px; }
+
+  details.fold-box { border: 1px solid var(--border); border-radius: 12px; margin-top: 12px; overflow: hidden; background: #fff; }
+  details.fold-box summary { padding: 11px 14px; background: var(--surface-soft); font-size: 13px; font-weight: 800; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+  details.fold-box summary::-webkit-details-marker { display: none; }
+  .fold-body { padding: 12px 14px; }
+
+  /* Labs Shared Styles (consumed by labs.js) */
+  .lab-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+  .lab-mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode-btn { padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #f1f5f9; color: var(--ink-2); }
+  .mode-btn.active { background: var(--primary); color: #fff; }
+  .canvas-box { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #0b1220; border: 1px solid #1e293b; }
+  canvas.lab-canvas { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .lab-controls { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--surface-soft); padding: 14px; border-radius: 12px; border: 1px solid var(--border); }
+  .slider-row { display: grid; grid-template-columns: 120px 1fr 86px; align-items: center; gap: 10px; }
+  .slider-row label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .slider-row input[type="range"] { width: 100%; accent-color: var(--primary); height: 6px; }
+  .slider-val { font-size: 13px; font-weight: 800; color: var(--primary); text-align: right; font-variant-numeric: tabular-nums; }
+  .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .preset-btn { padding: 5px 10px; font-size: 12px; font-weight: 600; border-radius: 7px; background: #fff; border: 1px solid var(--border); color: var(--ink-2); }
+  .preset-btn:hover, .preset-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .readout-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .readout-box { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 9px 10px; text-align: center; }
+  .readout-lbl { font-size: 11px; color: var(--ink-3); }
+  .readout-val { font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .insight-banner { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #eff6ff; border-left: 4px solid var(--primary); font-size: 13px; }
+  .insight-banner.warn { background: #fffbeb; border-left-color: var(--warn); }
+  .insight-banner.danger { background: #fef2f2; border-left-color: var(--danger); }
+  .insight-banner.success { background: #ecfdf5; border-left-color: var(--success); }
+  .fault-btn-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .fault-btn { padding: 9px 8px; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-size: 12px; font-weight: 700; text-align: center; }
+  .fault-btn.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+  .fault-btn.fault-danger.active { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+
+  /* Quiz & Wrong Book */
+  .pitfall-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .pitfall-table th, .pitfall-table td { border: 1px solid var(--border); padding: 7px 9px; text-align: left; }
+  .pitfall-table th { background: #f8fafc; font-weight: 700; }
+  .quiz-card { margin-bottom: 14px; }
+  .quiz-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 9px; }
+  .quiz-stem { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 12px; }
+  .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .opt-btn { text-align: left; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: flex-start; gap: 8px; }
+  .opt-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .opt-btn.correct { border-color: var(--success); background: var(--success-soft); color: #065f46; }
+  .opt-btn.wrong { border-color: var(--danger); background: var(--danger-soft); color: #991b1b; }
+  .opt-key { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .analysis-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; }
+  .analysis-box.ok { border-color: #a7f3d0; background: #ecfdf5; }
+  .analysis-box.err { border-color: #fecaca; background: #fef2f2; }
+  .wrong-item { border-left: 4px solid var(--danger); }
+  .wrong-item.mastered { border-left-color: var(--success); opacity: 0.88; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; align-items: center; }
+  .reason-tag { padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); background: #fff; color: var(--ink-2); }
+  .reason-tag.active { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .variant-panel { margin-top: 12px; padding: 14px; border-radius: 12px; background: #f5f3ff; border: 1.5px solid #c4b5fd; }
+
+  .atoms-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 10px; }
+  .atom-card { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface-soft); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .atom-card.done { border-color: #6ee7b7; background: var(--success-soft); }
+
+  /* Sub-tabs in Wrong & Bank */
+  .subtab-bar { display: inline-flex; background: #e2e8f0; padding: 4px; border-radius: 12px; gap: 4px; margin-bottom: 16px; }
+  .subtab-btn { padding: 8px 16px; border-radius: 9px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .subtab-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(15,23,42,0.08); }
+
+  /* Parent Report */
+  .wechat-shell { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border); }
+  .wechat-header { background: linear-gradient(135deg, #07c160 0%, #059669 100%); color: #fff; padding: 20px 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+  .wechat-body { padding: 20px 22px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .kpi-card { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .kpi-num { font-size: 21px; font-weight: 800; color: var(--primary); }
+  .kpi-lbl { font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .report-sec { margin-top: 18px; }
+  .report-sec h3 { font-size: 15px; font-weight: 800; margin-bottom: 10px; }
+  .report-grade-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .report-grade-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .advice-box { background: linear-gradient(135deg, #f0fdf4, #eff6ff); border: 1px solid #bbf7d0; border-radius: 12px; padding: 14px; font-size: 13px; color: var(--ink-2); }
+
+  /* Modals */
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.62); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal-card { background: #fff; border-radius: 18px; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: 0 24px 60px rgba(0,0,0,0.3); }
+  .modal-card.narrow { max-width: 450px; }
+  .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .modal-body { padding: 18px 20px; }
+  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; background: #f8fafc; }
+
+  .preset-plan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .preset-plan-card {
+    border: 2px solid var(--border); border-radius: 14px; padding: 14px; text-align: left;
+    background: #fff; transition: all 0.15s; display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+  }
+  .preset-plan-card:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .preset-plan-card.active { border-color: var(--primary); background: var(--primary-soft); }
+
+  .form-sec { margin-bottom: 14px; }
+  .form-lbl { font-size: 13px; font-weight: 800; color: var(--ink); margin-bottom: 7px; display: block; }
+  .num-input { padding: 6px 10px; border-radius: 8px; border: 1.5px solid var(--border); width: 84px; font-size: 13px; font-weight: 700; text-align: center; }
+  .mod-check-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; max-height: 180px; overflow-y: auto; padding: 8px; background: var(--surface-soft); border-radius: 10px; border: 1px solid var(--border); }
+  .mod-check-lbl { display: flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; padding: 3px 4px; }
+  .preview-banner { background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 12px 14px; font-size: 13px; color: var(--ink); }
+
+  .poster-preview { background: linear-gradient(160deg, #0f172a 0%, #1d4ed8 55%, #0891b2 100%); color: #fff; padding: 22px 20px; }
+  .poster-inner-card { background: rgba(255,255,255,0.96); color: var(--ink); border-radius: 14px; padding: 16px; margin-top: 14px; }
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 120; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 860px) {
+    .today-hero, .report-grade-grid, .preset-plan-grid { grid-template-columns: 1fr; }
+    .dir-grid, .mod-check-grid { grid-template-columns: repeat(2, 1fr); }
+    .stepper { grid-template-columns: repeat(2, 1fr); }
+    .chapter-pills { grid-template-columns: repeat(2, 1fr); }
+    .fault-btn-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 600px) {
+    .dir-grid, .options-grid, .mod-check-grid { grid-template-columns: 1fr; }
+    .readout-grid, .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .day-row { grid-template-columns: 60px 64px 1fr; }
+    .day-row > :last-child { grid-column: 1 / -1; justify-self: start; }
+    .slider-row { grid-template-columns: 92px 1fr 68px; }
+    .fault-btn-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand" onclick="switchView('plan')">
+      <div class="brand-logo">粤</div>
+      <div>
+        <div class="brand-title">粤理通 · 广东初中物理 AI 互动学堂</div>
+        <div class="brand-sub" id="topbarSubtitle">同步人教版 · 广东省卷 · 按天按模块扎实掌握</div>
+      </div>
+    </div>
+
+    <div class="gd-controls">
+      <div class="seg-group" aria-label="教材版本切换">
+        <span class="seg-label">教材</span>
+        <button class="seg-btn active" data-edition="renjiao" onclick="setEdition('renjiao')">人教版</button>
+        <button class="seg-btn" data-edition="huyue" onclick="setEdition('huyue')">沪粤版</button>
+      </div>
+      <div class="seg-group" aria-label="广东考区切换">
+        <span class="seg-label">考区</span>
+        <button class="seg-btn active" data-region="gd" onclick="setRegion('gd')">广东省卷</button>
+        <button class="seg-btn" data-region="gz" onclick="setRegion('gz')">广州卷</button>
+        <button class="seg-btn" data-region="sz" onclick="setRegion('sz')">深圳卷</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 精简克制的 4 导航 -->
+  <nav class="nav-strip" aria-label="主导航">
+    <button class="nav-tab active" data-view="plan" onclick="switchView('plan')">📅 今日计划</button>
+    <button class="nav-tab" data-view="learn" onclick="switchView('learn')">📚 沉浸学习</button>
+    <button class="nav-tab" data-view="bank" onclick="switchView('bank')">
+      🗂️ 错题与题库 <span class="nav-badge" id="wrongBadge">0</span>
+    </button>
+    <button class="nav-tab" data-view="parent" onclick="switchView('parent')">📊 家长周报</button>
+  </nav>
+</header>
+
+<main class="container">
+  <!-- ==================== VIEW 1: 今日计划（默认清爽首页） ==================== -->
+  <section id="view-plan" class="view active">
+    <!-- 顶部一键直达：当前备考场景快切条 -->
+    <div class="quick-scene-bar" aria-label="备考场景快捷切换">
+      <span class="scene-label">🎯 备考场景快切：</span>
+      <button class="scene-pill scene-hot" data-qscene="g8a_final7" onclick="quickSwitchScene('g8a_final7')">🔥 八上期末冲刺</button>
+      <button class="scene-pill scene-hot" data-qscene="g8b_final7" onclick="quickSwitchScene('g8b_final7')">🔥 八下期末冲刺</button>
+      <button class="scene-pill scene-hot" data-qscene="g9a_final7" onclick="quickSwitchScene('g9a_final7')">🔥 九上期末冲刺</button>
+      <button class="scene-pill" data-qscene="sys30" onclick="quickSwitchScene('sys30')">🚀 30天全册从头学</button>
+      <button class="scene-pill" style="margin-left:auto;border:1.5px dashed #94a3b8;" onclick="openPlanModal()">⚙️ 更多与自定义计划</button>
+    </div>
+
+    <!-- 顶部精简计划进度条卡 -->
+    <div class="plan-strip">
+      <div class="plan-strip-left">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <span class="pill pill-blue" id="psModeBadge">系统学习计划</span>
+          <strong style="font-size:15px;" id="psPlanName">30天从头系统通关（推荐）</strong>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" id="psProgressFill" style="width:7%;background:var(--primary);"></div></div>
+          <div class="progress-text" style="color:var(--primary);" id="psProgressPct">7%</div>
+        </div>
+        <div class="plan-meta-row" id="psMetaRow"></div>
+      </div>
+      <button class="btn btn-outline" onclick="openPlanModal()">⚙️ 定制 / 切换计划</button>
+    </div>
+
+    <!-- 首屏绝对主角：今日任务卡 (Day X) -->
+    <div class="today-hero" id="todayHeroCard"></div>
+
+    <!-- 按天计划日程表（按周折叠、清爽不堆砌） -->
+    <div class="card">
+      <div class="sched-header">
+        <div>
+          <h2 style="font-size:16px;font-weight:800;">🗓️ 我的学习日程表（点击任意一天即可学习或补学）</h2>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:2px;" id="schedSummaryLine"></div>
+        </div>
+        <div class="filter-pills">
+          <button class="f-pill active" data-df="upcoming" onclick="setDayFilter('upcoming')">今日及后续</button>
+          <button class="f-pill" data-df="all" onclick="setDayFilter('all')">全部天数</button>
+          <button class="f-pill" data-df="review" onclick="setDayFilter('review')">🔁 仅看复习日</button>
+          <button class="f-pill" data-df="done" onclick="setDayFilter('done')">✅ 已完成</button>
+        </div>
+      </div>
+      <div id="scheduleListRoot"></div>
+    </div>
+
+    <!-- 底部默认收起的全册 15 模块自由浏览抽屉 -->
+    <details class="dir-drawer" id="directoryDrawer">
+      <summary>
+        <span>🗺️ 自由浏览全册 15 模块目录（临时查章节 / 跳学指定专题）</span>
+        <span class="pill pill-gray" id="dirCountBadge">共 15 模块 · 点击展开 ▾</span>
+      </summary>
+      <div class="dir-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div class="filter-pills">
+            <button class="f-pill active" data-dg="all" onclick="setDirGrade('all')">全部</button>
+            <button class="f-pill" data-dg="g8a" onclick="setDirGrade('g8a')">八上 (M1–M5)</button>
+            <button class="f-pill" data-dg="g8b" onclick="setDirGrade('g8b')">八下 (M6–M9)</button>
+            <button class="f-pill" data-dg="g9" onclick="setDirGrade('g9')">九年级 (M10–M14)</button>
+            <button class="f-pill" data-dg="exp" onclick="setDirGrade('exp')">21必做实验 (M15)</button>
+          </div>
+          <input class="search-input" type="search" placeholder="🔍 搜模块或考点（如 浮力/透镜）" oninput="setDirSearch(this.value)" />
+        </div>
+        <div class="dir-grid" id="dirModuleGrid"></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- ==================== VIEW 2: 沉浸学习（4步单步引导流 / 3步复习流） ==================== -->
+  <section id="view-learn" class="view">
+    <div class="learn-ctx-bar">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="pill pill-blue" id="learnDayPill">Day 3</span>
+        <strong style="font-size:15px;" id="learnCtxTitle">M4 光现象与透镜</strong>
+        <span style="font-size:12px;color:var(--accent);font-weight:700;" id="learnCtxChap"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <select class="select-box" id="quickModuleSelect" onchange="jumpFreeModule(this.value)" aria-label="切换任意模块"></select>
+        <button class="btn btn-outline btn-sm" onclick="switchView('plan')">← 返回今日计划</button>
+      </div>
+    </div>
+
+    <!-- 当紧凑计划一天含多个模块时显示的轻量切换条 -->
+    <div id="multiModStrip" style="display:none;margin-bottom:12px;gap:8px;flex-wrap:wrap;"></div>
+
+    <!-- 步骤引导条 -->
+    <div class="stepper" id="learnStepper"></div>
+
+    <!-- 单步专注内容容器 -->
+    <div id="learnStageRoot"></div>
+  </section>
+
+  <!-- ==================== VIEW 3: 错题与题库（默认待清零错题优先） ==================== -->
+  <section id="view-bank" class="view">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div class="subtab-bar">
+        <button class="subtab-btn active" data-bt="wrong" onclick="setBankTab('wrong')">📓 待清零错题本</button>
+        <button class="subtab-btn" data-bt="allq" onclick="setBankTab('allq')">🎯 全量 120 题库</button>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="resetDemoState()">↺ 重置演示数据</button>
+    </div>
+
+    <div id="bankWrongPane">
+      <div id="wrongBookList"></div>
+    </div>
+
+    <div id="bankAllPane" style="display:none;">
+      <div class="card" style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <select class="select-box" id="quizModuleSelect" onchange="setQuizTopic(this.value)"></select>
+            <div class="filter-pills">
+              <button class="f-pill active" data-qlevel="all" onclick="setQuizLevel('all')">全部</button>
+              <button class="f-pill" data-qlevel="L1" onclick="setQuizLevel('L1')">L1 基础</button>
+              <button class="f-pill" data-qlevel="L2" onclick="setQuizLevel('L2')">L2 变式</button>
+              <button class="f-pill" data-qlevel="L3" onclick="setQuizLevel('L3')">L3 中考真题</button>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:var(--primary);" id="quizScoreSummary"></div>
+        </div>
+      </div>
+      <div id="quizList"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: 家长周报（融入计划进度与15模块全景） ==================== -->
+  <section id="view-parent" class="view">
+    <div class="wechat-shell">
+      <div class="wechat-header">
+        <div>
+          <div style="font-size:12px;opacity:0.92;">微信服务号每周日晚 20:00 自动推送 · 家长免打扰伴学视角</div>
+          <h2 style="font-size:20px;margin-top:4px;">📊 陈同学 · 广东初中物理学习计划与学情周报</h2>
+          <div style="font-size:12px;opacity:0.92;margin-top:4px;" id="parentStudentMeta"></div>
+        </div>
+        <button class="btn" style="background:#fff;color:#059669;" onclick="openPosterModal()">🖼️ 生成转发家长群 / 朋友圈战报卡片</button>
+      </div>
+
+      <div class="wechat-body">
+        <!-- 计划执行卡片 -->
+        <div class="card" style="box-shadow:none;background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-color:#bfdbfe;margin-bottom:16px;padding:15px 18px;" id="parentPlanCard"></div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-num" id="prStudyTime">2h 35m</div><div class="kpi-lbl">本周有效专注学习</div></div>
+          <div class="kpi-card"><div class="kpi-num" id="prAccuracy" style="color:var(--success);">78%</div><div class="kpi-lbl">分层刷题综合正确率</div></div>
+          <div class="kpi-card"><div class="kpi-num" id="prConquered" style="color:var(--purple);">1 题</div><div class="kpi-lbl">变式通关已清错题</div></div>
+          <div class="kpi-card"><div class="kpi-num" id="prPending" style="color:var(--danger);">2 题</div><div class="kpi-lbl">剩余薄弱待复练</div></div>
+        </div>
+
+        <div class="report-sec">
+          <h3>📈 全册 15 模块掌握度全景（按八上 / 八下 / 九年级 / 中考实验分组）</h3>
+          <div class="report-grade-grid" id="parentMasteryGroups"></div>
+        </div>
+
+        <div class="report-sec">
+          <h3>🔍 薄弱模块与 4 维错因画像</h3>
+          <div id="parentWeakSummary" class="card" style="box-shadow:none;background:var(--surface-soft);padding:14px;"></div>
+        </div>
+
+        <div class="report-sec">
+          <h3>🎯 广东中考专属复练规划（AI 学情分析引擎生成）</h3>
+          <div id="parentExamAdvice" class="advice-box"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 弹窗 1：定制 / 切换学习计划 ==================== -->
+<div class="modal-backdrop" id="planModal" onclick="closeModalBackdrop(event, 'planModal')">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3 style="font-size:16px;font-weight:800;">⚙️ 定制 / 切换你的物理学习计划</h3>
+      <button class="btn btn-outline btn-sm" onclick="closeModal('planModal')">关闭</button>
+    </div>
+    <div class="modal-body">
+      <div class="subtab-bar" style="margin-bottom:14px;">
+        <button class="subtab-btn active" data-pm="presets" onclick="setPlanModalTab('presets')">✨ 推荐自学模板（一键启用）</button>
+        <button class="subtab-btn" data-pm="custom" onclick="setPlanModalTab('custom')">🛠️ 自定义天数与复习周期</button>
+      </div>
+
+      <!-- Tab 1: 分学段推荐模板 -->
+      <div id="pmPresetsPane">
+        <div class="filter-pills" id="presetStageTabs" style="margin-bottom:10px;">
+          <button class="f-pill" data-pstage="g8a" onclick="setPresetStage('g8a')">八年级上册</button>
+          <button class="f-pill" data-pstage="g8b" onclick="setPresetStage('g8b')">八年级下册</button>
+          <button class="f-pill" data-pstage="g9" onclick="setPresetStage('g9')">九年级</button>
+          <button class="f-pill active" data-pstage="all" onclick="setPresetStage('all')">全册 / 中考总复习</button>
+        </div>
+        <div id="presetStageDesc" style="font-size:12px;color:var(--ink-3);margin-bottom:10px;"></div>
+        <div class="preset-plan-grid" id="presetPlansGrid"></div>
+      </div>
+
+      <!-- Tab 2: 完整自定义表单（模式B期末冲刺 / 模式A系统学习 + 实时预览） -->
+      <div id="pmCustomPane" style="display:none;">
+        <div class="form-sec">
+          <span class="form-lbl">1. 选择计划模式</span>
+          <div class="filter-pills">
+            <button class="f-pill active" data-cmode="review_only" onclick="setCustomMode('review_only')">🔥 模式B：期末复习 / 考前冲刺（不超纲）</button>
+            <button class="f-pill" data-cmode="systematic" onclick="setCustomMode('systematic')">📖 模式A：系统学习（含自动复习日）</button>
+          </div>
+        </div>
+
+        <!-- Mode A Fields -->
+        <div id="cmSysFields" style="display:none;">
+          <div class="form-sec">
+            <span class="form-lbl">2. 学习内容范围（严格限定范围，绝不超纲）</span>
+            <div class="filter-pills">
+              <button class="f-pill active" data-cscope="all" onclick="setCustomScope('all')">从头学全册 (M1–M15)</button>
+              <button class="f-pill" data-cscope="g8a" onclick="setCustomScope('g8a')">仅八上 (M1–M5)</button>
+              <button class="f-pill" data-cscope="g8b" onclick="setCustomScope('g8b')">仅八下 (M6–M9)</button>
+              <button class="f-pill" data-cscope="g9a" onclick="setCustomScope('g9a')">仅九上核心 (M10–M13)</button>
+              <button class="f-pill" data-cscope="g9" onclick="setCustomScope('g9')">仅九年级 (M10–M14)</button>
+              <button class="f-pill" data-cscope="custom" onclick="setCustomScope('custom')">自由勾选模块</button>
+            </div>
+            <div id="cmCustomModBox" class="mod-check-grid" style="display:none;"></div>
+          </div>
+
+          <div class="form-sec">
+            <span class="form-lbl">3. 计划总天数（5–120 天）</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="preset-btn" data-cdays="7" onclick="setCustomDays(7)">7 天</button>
+              <button class="preset-btn" data-cdays="14" onclick="setCustomDays(14)">14 天</button>
+              <button class="preset-btn" data-cdays="21" onclick="setCustomDays(21)">21 天</button>
+              <button class="preset-btn active" data-cdays="30" onclick="setCustomDays(30)">30 天</button>
+              <button class="preset-btn" data-cdays="50" onclick="setCustomDays(50)">50 天</button>
+              <span style="font-size:12px;color:var(--ink-3);">自定义：</span>
+              <input id="cmDaysInput" class="num-input" type="number" min="5" max="120" value="30" oninput="onCustomDaysInput(this.value)" />
+              <span style="font-size:12px;color:var(--ink-3);">天</span>
+            </div>
+          </div>
+
+          <div class="form-sec">
+            <span class="form-lbl">4. 复习巩固频率（每学几天插入 1 天复习日）</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="preset-btn active" data-crev="3" onclick="setCustomRevInt(3)">每 3 天复习</button>
+              <button class="preset-btn" data-crev="5" onclick="setCustomRevInt(5)">每 5 天复习</button>
+              <button class="preset-btn" data-crev="0" onclick="setCustomRevInt(0)">不插复习日</button>
+              <span style="font-size:12px;color:var(--ink-3);">自定义间隔：</span>
+              <input id="cmRevInput" class="num-input" type="number" min="2" max="14" value="3" oninput="onCustomRevInput(this.value)" />
+              <span style="font-size:12px;color:var(--ink-3);">天</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode B Fields (期末复习 / 专项冲刺，严格范围隔离) -->
+        <div id="cmRevFields">
+          <div class="form-sec">
+            <span class="form-lbl">2. 选择复习冲刺范围（严格按学期隔离，不超纲！）</span>
+            <div class="filter-pills">
+              <button class="f-pill active" data-crscope="g8a" onclick="setCustomRevScope('g8a')">八上期末 (M1–M5)</button>
+              <button class="f-pill" data-crscope="g8b" onclick="setCustomRevScope('g8b')">八下期末 (M6–M9)</button>
+              <button class="f-pill" data-crscope="g9a" onclick="setCustomRevScope('g9a')">九上期末 (M10–M13)</button>
+              <button class="f-pill" data-crscope="g9" onclick="setCustomRevScope('g9')">九年级全册 (M10–M14)</button>
+              <button class="f-pill" data-crscope="all" onclick="setCustomRevScope('all')">全册中考 (M1–M15)</button>
+              <button class="f-pill" data-crscope="custom" onclick="setCustomRevScope('custom')">自由勾选模块</button>
+            </div>
+            <div id="cmRevModBox" class="mod-check-grid" style="display:none;"></div>
+          </div>
+
+          <div class="form-sec">
+            <span class="form-lbl">3. 冲刺复习天数（1–30 天）</span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="preset-btn" data-crdays="3" onclick="setCustomRevDays(3)">3 天考前急救</button>
+              <button class="preset-btn" data-crdays="5" onclick="setCustomRevDays(5)">5 天巩固冲刺</button>
+              <button class="preset-btn active" data-crdays="7" onclick="setCustomRevDays(7)">7 天期末通关</button>
+              <button class="preset-btn" data-crdays="14" onclick="setCustomRevDays(14)">14 天深度复盘</button>
+              <span style="font-size:12px;color:var(--ink-3);">自定义：</span>
+              <input id="cmRevDaysInput" class="num-input" type="number" min="1" max="30" value="7" oninput="onCustomRevDaysInput(this.value)" />
+              <span style="font-size:12px;color:var(--ink-3);">天</span>
+            </div>
+          </div>
+
+          <div class="form-sec">
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="cmIncludeMock" checked onchange="toggleFinalMock(this.checked)" />
+              <span>📝 最后 1 天自动安排「本学期期末/阶段综合模拟小测」（总天数 ≥ 2 自动生效）</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 实时预览栏 -->
+        <div class="preview-banner" id="customPlanPreview"></div>
+      </div>
+    </div>
+    <div class="modal-footer" id="planModalFooter" style="display:none;">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('planModal')">取消</button>
+      <button class="btn btn-primary" onclick="applyCustomPlan()">✅ 生成并启用此计划</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗 2：今日打卡成就与明日预告 ==================== -->
+<div class="modal-backdrop" id="checkinModal" onclick="closeModalBackdrop(event, 'checkinModal')">
+  <div class="modal-card narrow">
+    <div class="poster-preview" style="text-align:center;">
+      <div style="font-size:40px;">🎉</div>
+      <h3 style="font-size:21px;margin-top:6px;" id="ciTitle">Day 3 打卡成功！</h3>
+      <p style="font-size:13px;opacity:0.9;margin-top:4px;" id="ciSub">按天推进、步步扎实，你又攻克了一个核心物理模块！</p>
+      <div class="poster-inner-card" style="text-align:left;" id="ciBody"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('checkinModal');switchView('plan');">返回今日计划</button>
+      <button class="btn btn-primary btn-sm" id="ciNextBtn" onclick="startNextPlanDay()">继续提前学下一天 →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 弹窗 3：家长战报卡片 ==================== -->
+<div class="modal-backdrop" id="posterModal" onclick="closeModalBackdrop(event, 'posterModal')">
+  <div class="modal-card narrow">
+    <div class="poster-preview">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="pill" style="background:rgba(255,255,255,0.2);color:#fff;">粤理通 · 周度学习计划战报</span>
+        <span style="font-size:11px;opacity:0.85;" id="posterRegionBadge"></span>
+      </div>
+      <h3 style="font-size:19px;margin-top:10px;">🏆 陈同学坚持按计划攻克物理！</h3>
+      <p style="font-size:12px;opacity:0.88;margin-top:3px;" id="posterPlanLine"></p>
+
+      <div class="poster-inner-card">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px;">
+          <div style="background:#eff6ff;padding:8px 4px;border-radius:8px;">
+            <div style="font-size:18px;font-weight:800;color:var(--primary);" id="posterPlanPct">10%</div>
+            <div style="font-size:10px;color:var(--ink-3);">计划完成度</div>
+          </div>
+          <div style="background:#ecfdf5;padding:8px 4px;border-radius:8px;">
+            <div style="font-size:18px;font-weight:800;color:var(--success);" id="posterStreak">3 天</div>
+            <div style="font-size:10px;color:var(--ink-3);">连续打卡</div>
+          </div>
+          <div style="background:#f5f3ff;padding:8px 4px;border-radius:8px;">
+            <div style="font-size:18px;font-weight:800;color:var(--purple);" id="posterMastery">72%</div>
+            <div style="font-size:10px;color:var(--ink-3);">15模块掌握度</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--ink-2);line-height:1.6;">
+          按天完成「微课精讲 → 动手实验 → 分层4题 → 错题举一反三」学习闭环，比死记硬背更高效透彻！
+        </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div style="font-size:12px;font-weight:800;color:var(--ink);">长按体验广东初中物理 AI 互动学堂</div>
+            <div style="font-size:10px;color:var(--ink-3);">粤理通 · 399元畅学初二初三24个月</div>
+          </div>
+          <div style="width:46px;height:46px;border-radius:8px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;text-align:center;line-height:1.1;font-weight:700;">扫码<br/>试玩</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline btn-sm" onclick="closeModal('posterModal')">关闭</button>
+      <button class="btn btn-success btn-sm" onclick="downloadPosterPNG()">⬇️ 保存高清战报图 (PNG)</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 离线零依赖脚本加载（已审校通过的 3 份模块数据 + 15 实验室 + 新建计划引擎） -->
+<script src="./data/modules_g8a.js"></script>
+<script src="./data/modules_g8b.js"></script>
+<script src="./data/modules_g9.js"></script>
+<script src="./labs.js"></script>
+<script src="./planner.js"></script>
+
+<script>
+// ==================== 1. 基础考区与全局数据 ====================
+const EDITIONS = {
+  renjiao: { name: '人教版', desc: '人教版（全22章）' },
+  huyue:   { name: '沪粤版', desc: '沪粤版（又称粤沪版，全20章）' }
+};
+
+const REGIONS = {
+  gd: { name: '广东省卷', rule: '笔试100分（80分钟）· 覆盖佛山/东莞/珠海/中山/惠州等19市', expNote: '实验探究题占约20分，重视凸透镜、浮力压强、伏安法测电阻与电路故障排查' },
+  gz: { name: '广州卷', rule: '笔试90分（60分钟）+ 实验操作10分 · 重视情景应用与作图规范', expNote: '实验操作10分硬性计入总分！务必在 M15 完成 21 必做实验实操踩分打卡' },
+  sz: { name: '深圳卷', rule: '笔试70分 + 实验操作10分（2026独立计分 · 理化合卷100分钟）', expNote: '每分含金量极高！深圳卷爱考跨学科情景与图像推理（如 M4 光学、M12 双 U-I 图像）' }
+};
+
+const ERROR_REASONS = ['概念混淆', '图像模型看不懂', '审题粗心', '公式套错'];
+const GRADE_META = [
+  { key: 'g8a', title: '八年级上册（M1–M5）' },
+  { key: 'g8b', title: '八年级下册（M6–M9）' },
+  { key: 'g9',  title: '九年级全册（M10–M14）' },
+  { key: 'exp', title: '广东中考 21 实验（M15）' }
+];
+
+const DATA = window.GD_PHYSICS_DATA || { modules: [], lessons: {}, questions: [] };
+const MODULES = DATA.modules || [];
+const LESSONS = DATA.lessons || {};
+const QUESTIONS = DATA.questions || [];
+const MODULE_MAP = Object.fromEntries(MODULES.map(m => [m.id, m]));
+const QUESTION_MAP = Object.fromEntries(QUESTIONS.map(q => [q.id, q]));
+
+const APP_KEY = 'gd_physics_proto_v3_guided';
+
+function getDefaultAppState() {
+  const attempts = {};
+  const wrongBook = {};
+  ['m1_q1', 'm1_q2', 'm2_q1', 'm4_q1'].forEach(id => {
+    if (QUESTION_MAP[id]) attempts[id] = { chosen: QUESTION_MAP[id].answer, correct: true };
+  });
+  [
+    { id: 'm4_q3', mastered: false, addedAt: '2天前 · 艾宾浩斯 Day 3 待复练' },
+    { id: 'm8_q2', mastered: false, addedAt: '今天 · 艾宾浩斯 Day 1 待复练' },
+    { id: 'm11_q2', mastered: true, addedAt: '3天前 · 已通过举一反三验收' }
+  ].forEach(it => {
+    const q = QUESTION_MAP[it.id];
+    if (q) {
+      attempts[it.id] = { chosen: it.mastered ? q.answer : (q.answer + 1) % 4, correct: it.mastered };
+      wrongBook[it.id] = { qid: it.id, reason: q.defaultReason || '概念混淆', mastered: it.mastered, variantDone: it.mastered, addedAt: it.addedAt };
+    }
+  });
+  const masteredAtoms = { m1_0: true, m1_1: true, m1_2: true, m2_0: true, m2_1: true };
+  return {
+    edition: 'renjiao',
+    region: 'gd',
+    view: 'plan',
+    dayFilter: 'upcoming',
+    dirGrade: 'all',
+    dirSearch: '',
+    bankTab: 'wrong',
+    quizTopic: 'all',
+    quizLevel: 'all',
+    // 当前沉浸学习上下文
+    activeDayNum: 3,       // null 表示自由跳学模式
+    activeModuleId: 'm3',
+    activeStep: 1,         // 学习日 1..4；复习日 1..3
+    masteredAtoms,
+    attempts,
+    wrongBook,
+    sessionMinutes: 155
+  };
+}
+
+let app = loadAppState();
+let planState = window.StudyPlanner ? window.StudyPlanner.loadState({ modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook }) : null;
+let videoTimer = null, videoPlaying = false, videoTime = 0, videoSpeed = 1.0;
+let openVariantId = null, variantChoice = {};
+let customCfg = { mode: 'review_only', scope: 'all', moduleIds: ['m1', 'm2', 'm3', 'm4', 'm5'], totalDays: 30, reviewInterval: 3, revScope: 'g8a', revDays: 7, focusModuleIds: ['m1', 'm2', 'm3', 'm4', 'm5'], includeFinalMock: true };
+let activePresetStage = 'all';
+
+function loadAppState() {
+  try {
+    const raw = localStorage.getItem(APP_KEY);
+    if (!raw) return getDefaultAppState();
+    return Object.assign(getDefaultAppState(), JSON.parse(raw));
+  } catch (e) { return getDefaultAppState(); }
+}
+
+function saveAppState() {
+  try { localStorage.setItem(APP_KEY, JSON.stringify(app)); } catch (e) {}
+}
+
+function getMasteryMap() {
+  const mp = {};
+  MODULES.forEach(m => { mp[m.id] = getModuleMastery(m); });
+  return mp;
+}
+
+function getModuleMastery(mod) {
+  let score = mod.baseMastery || 65;
+  const atoms = mod.atoms || [];
+  let done = 0;
+  atoms.forEach((_, i) => { if (app.masteredAtoms[mod.id + '_' + i]) done++; });
+  if (atoms.length) score += Math.round((done / atoms.length) * 14);
+  QUESTIONS.filter(q => q.topic === mod.id).forEach(q => {
+    const att = app.attempts[q.id];
+    if (att) score += att.correct ? 4 : -4;
+    if (app.wrongBook[q.id] && app.wrongBook[q.id].mastered) score += 5;
+  });
+  return Math.max(25, Math.min(99, Math.round(score)));
+}
+
+function getPlanScopeModuleIds() {
+  if (planState && planState.plan && Array.isArray(planState.plan.scopeModuleIds) && planState.plan.scopeModuleIds.length) {
+    return planState.plan.scopeModuleIds;
+  }
+  return MODULES.map(m => m.id);
+}
+
+function getScopedAtomsStats(scopeIds) {
+  const set = new Set(scopeIds || getPlanScopeModuleIds());
+  let total = 0, done = 0;
+  MODULES.forEach(m => {
+    if (!set.has(m.id)) return;
+    const arr = m.atoms || [];
+    total += arr.length;
+    arr.forEach((_, i) => { if (app.masteredAtoms[m.id + '_' + i]) done++; });
+  });
+  return { total, done };
+}
+
+function getTotalAtomsStats() {
+  return getScopedAtomsStats(MODULES.map(m => m.id));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModalBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
+
+function resetDemoState() {
+  app = getDefaultAppState();
+  if (window.StudyPlanner) {
+    planState = window.StudyPlanner.createDefaultPlanState({ modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook });
+    window.StudyPlanner.saveState(planState);
+  }
+  variantChoice = {}; openVariantId = null;
+  saveAppState();
+  renderAll();
+  showToast('已重置为初始 30 天推荐学习计划与演示数据');
+}
+
+// ==================== 2. 全局导航与顶栏切换 ====================
+function setEdition(ed) { app.edition = ed; saveAppState(); renderAll(); showToast('已切换为 ' + EDITIONS[ed].desc); }
+function setRegion(rg) { app.region = rg; saveAppState(); renderAll(); showToast('已切换为 ' + REGIONS[rg].name + ' 考纲与考频'); }
+
+function switchView(v) {
+  if (app.view === 'learn' && v !== 'learn') {
+    stopVideo();
+    if (window.PhysicsLabs) window.PhysicsLabs.unmount();
+  }
+  app.view = v;
+  saveAppState();
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  const target = document.getElementById('view-' + v);
+  if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+
+  if (v === 'plan') renderPlanHome();
+  else if (v === 'learn') renderLearnView();
+  else if (v === 'bank') renderBankView();
+  else if (v === 'parent') renderParentReport();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function getActivePlanDayObj() {
+  if (!planState || !planState.plan || app.activeDayNum == null) return null;
+  return planState.plan.days.find(d => d.dayNum === app.activeDayNum) || null;
+}
+
+function startPlanDay(dayNum, forceStep) {
+  if (!planState || !planState.plan) return;
+  const day = planState.plan.days.find(d => d.dayNum === dayNum) || planState.plan.days[0];
+  if (!day) return;
+  window.StudyPlanner.setCurrentDay(planState, day.dayNum);
+  app.activeDayNum = day.dayNum;
+  app.activeModuleId = day.primaryModuleId || (MODULES[0] && MODULES[0].id);
+  app.activeStep = forceStep || (day.type === 'review' ? 1 : (day.recommendedStep || 1));
+  videoTime = 0;
+  stopVideo();
+  saveAppState();
+  switchView('learn');
+}
+
+function jumpFreeModule(modId, step) {
+  if (!MODULE_MAP[modId]) return;
+  app.activeDayNum = null;
+  app.activeModuleId = modId;
+  app.activeStep = step || 1;
+  videoTime = 0;
+  stopVideo();
+  saveAppState();
+  switchView('learn');
+}
+
+// ==================== 3. VIEW 1: 今日计划首页渲染 ====================
+function setDayFilter(f) {
+  app.dayFilter = f;
+  document.querySelectorAll('[data-df]').forEach(b => b.classList.toggle('active', b.dataset.df === f));
+  renderScheduleList();
+}
+
+function setDirGrade(g) {
+  app.dirGrade = g;
+  document.querySelectorAll('[data-dg]').forEach(b => b.classList.toggle('active', b.dataset.dg === g));
+  renderDirectoryGrid();
+}
+
+function setDirSearch(val) {
+  app.dirSearch = (val || '').trim().toLowerCase();
+  renderDirectoryGrid();
+}
+
+function quickSwitchScene(presetId) {
+  const preset = window.StudyPlanner.getPresets().find(p => p.id === presetId);
+  if (!preset) return;
+  planState = window.StudyPlanner.createAndSavePlan(preset, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  syncActiveDayToPlanStart();
+  renderPlanHome();
+  const codes = planState.plan.scopeModuleIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id).join('/');
+  showToast(`已切换至「${preset.name}」（仅含 ${codes}，严格不超纲）`);
+}
+
+function renderPlanHome() {
+  if (!planState || !planState.plan) return;
+  const prog = window.StudyPlanner.getProgress(planState);
+  const plan = planState.plan;
+  const scopeIds = getPlanScopeModuleIds();
+  const scopeSet = new Set(scopeIds);
+  const atomsStat = getScopedAtomsStats(scopeIds);
+  const allPendingWrongs = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid]).length;
+  const scopedPendingWrongs = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid] && scopeSet.has(QUESTION_MAP[w.qid].topic)).length;
+
+  document.getElementById('topbarSubtitle').textContent = `同步${EDITIONS[app.edition].desc} · 适配${REGIONS[app.region].name} · 按学段按天扎实掌握`;
+  document.getElementById('wrongBadge').textContent = allPendingWrongs;
+
+  // Highlight quick-switch scene bar
+  document.querySelectorAll('[data-qscene]').forEach(b => b.classList.toggle('active', b.dataset.qscene === plan.presetId));
+
+  // Top progress strip
+  document.getElementById('psModeBadge').textContent = plan.mode === 'review_only' ? `🔥 ${plan.scopeLabel || '期末冲刺'}` : `📖 ${plan.scopeLabel || '系统学习'}`;
+  document.getElementById('psPlanName').textContent = plan.name;
+  document.getElementById('psProgressFill').style.width = prog.percent + '%';
+  document.getElementById('psProgressPct').textContent = prog.percent + '%';
+  document.getElementById('psMetaRow').innerHTML = `
+    <span>📅 进度：<strong>已完成 ${prog.completedCount} / ${prog.totalDays} 天</strong></span>
+    <span>🔥 连续打卡：<strong>${prog.streakDays} 天</strong></span>
+    <span>🧩 本计划知识点：<strong>${atomsStat.done} / ${atomsStat.total}</strong>（${scopeIds.length}模块）</span>
+    <span>⏱ 日均投入：<strong>约 ${plan.stats.avgMinutesPerDay} 分钟</strong></span>
+  `;
+
+  // Hero: Today's Task Card
+  const curDay = prog.currentDayObj;
+  const hero = document.getElementById('todayHeroCard');
+  if (curDay) {
+    const isRev = curDay.type === 'review';
+    const isExam = curDay.type === 'exam';
+    const isDone = !!planState.completedDays[curDay.dayNum];
+    hero.className = 'today-hero' + (isExam ? ' exam-hero' : (isRev ? ' review-hero' : ''));
+    const primaryMod = MODULE_MAP[curDay.primaryModuleId] || MODULES[0];
+    const chap = primaryMod ? (app.edition === 'renjiao' ? primaryMod.renjiao : primaryMod.huyue) : '';
+    const focusAtoms = (!isRev && !isExam && primaryMod && curDay.atomIndices && curDay.atomIndices.length)
+      ? curDay.atomIndices.map(i => primaryMod.atoms[i]).filter(Boolean).map(a => a.name).join(' · ')
+      : '';
+    const dayTagText = isExam ? '📝 今日期末综合模拟考日' : (isRev ? '🔁 今日复习冲刺日' : '📖 今日新课任务');
+    const ctaColor = isExam ? '#b45309' : (isRev ? '#6d28d9' : '#1d4ed8');
+
+    hero.innerHTML = `
+      <div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="today-day-tag">Day ${curDay.dayNum} / ${prog.totalDays} · ${dayTagText}</span>
+          ${isDone ? '<span class="pill" style="background:#10b981;color:#fff;">✅ 本日已打卡</span>' : ''}
+          <span class="today-day-tag">⏱ 预计 ${curDay.estMinutes} 分钟</span>
+        </div>
+        <h1>${isExam ? '' : (isRev ? '🔁 ' : (primaryMod ? (primaryMod.icon + ' ') : ''))}${curDay.title}</h1>
+        <p>${curDay.subtitle}</p>
+        ${!isRev && !isExam && primaryMod ? `<div style="font-size:12px;color:#bae6fd;margin-top:8px;">📚 ${chap} · ${REGIONS[app.region].name}（${primaryMod.freq[app.region]}）</div>` : ''}
+        ${focusAtoms ? `<div style="font-size:12px;color:#fde68a;margin-top:5px;">🎯 今日核心原子考点：${focusAtoms}</div>` : ''}
+        ${isRev || isExam ? `<div style="font-size:12px;color:#fde68a;margin-top:6px;">🛡️ 严格不超纲（仅限 ${plan.scopeLabel || '本计划范围'}）· 本范围待清错题：${scopedPendingWrongs} 题</div>` : ''}
+        <div class="today-mini-steps">
+          ${isExam
+            ? '<span class="mini-step">① 公式雷区一页速览</span><span class="mini-step">② 本学期6题仿真模拟</span><span class="mini-step">③ 本范围错题清零打卡</span>'
+            : (isRev
+              ? '<span class="mini-step">① 口诀与避坑速查</span><span class="mini-step">② 本范围错题与4题混测</span><span class="mini-step">③ 复习打卡</span>'
+              : '<span class="mini-step">① 微课精讲</span><span class="mini-step">② 动手实验</span><span class="mini-step">③ 刷本节4题</span><span class="mini-step">④ 复盘打卡</span>')}
+        </div>
+      </div>
+      <div class="today-cta-box">
+        <div style="font-size:12px;color:rgba(255,255,255,0.84);">${isDone ? '本日已完成，可复刷巩固或直接推进下一天：' : (isExam ? '最后一天全真检测本学期掌握度，立查薄弱点：' : '无需自己找章节，跟着单步引导专注学完即可打卡：')}</div>
+        <button class="btn btn-lg" style="background:#fff;color:${ctaColor};width:100%;" onclick="startPlanDay(${curDay.dayNum})">
+          ${isDone ? `🔁 重新回顾 Day ${curDay.dayNum}` : (isExam ? `📝 开始本学期期末模拟（Day ${curDay.dayNum}）` : `🚀 开始今日学习（Day ${curDay.dayNum}）`)}
+        </button>
+        ${isDone && prog.nextDayObj ? `<button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;width:100%;" onclick="startPlanDay(${prog.nextDayObj.dayNum})">提前学下一天：Day ${prog.nextDayObj.dayNum} →</button>` : ''}
+      </div>
+    `;
+  }
+
+  const examPart = plan.stats.examDaysCount ? ` + ${plan.stats.examDaysCount} 天模拟考` : '';
+  document.getElementById('schedSummaryLine').textContent =
+    `共 ${plan.stats.totalDays} 天（${plan.stats.studyDaysCount} 天新课 + ${plan.stats.reviewDaysCount} 天复习${examPart}）· 严限 ${plan.scopeLabel || (plan.stats.moduleCount + '模块')} 不超纲 · 预计达成：${prog.expectedFinishLabel}`;
+
+  renderScheduleList();
+  renderDirectoryGrid();
+}
+
+function renderScheduleList() {
+  const days = (planState && planState.plan && planState.plan.days) || [];
+  const curDay = planState.currentDay || 1;
+  const completed = planState.completedDays || {};
+
+  const filtered = days.filter(d => {
+    if (app.dayFilter === 'upcoming') return d.dayNum >= curDay;
+    if (app.dayFilter === 'review') return d.type === 'review' || d.type === 'exam';
+    if (app.dayFilter === 'done') return !!completed[d.dayNum];
+    return true;
+  });
+
+  const root = document.getElementById('scheduleListRoot');
+  if (!filtered.length) {
+    root.innerHTML = `<div style="text-align:center;padding:24px;font-size:13px;color:var(--ink-3);">当前筛选下暂无日程，可切换「全部天数」查看完整计划。</div>`;
+    return;
+  }
+
+  // Group into compact 7-day weeks
+  const weeks = {};
+  filtered.forEach(d => {
+    const w = Math.ceil(d.dayNum / 7);
+    if (!weeks[w]) weeks[w] = [];
+    weeks[w].push(d);
+  });
+  const curWeek = Math.ceil(curDay / 7);
+
+  root.innerHTML = Object.entries(weeks).map(([wNum, wDays], idx) => {
+    const wDone = wDays.filter(x => !!completed[x.dayNum]).length;
+    const shouldOpen = Number(wNum) === curWeek || idx === 0 || Object.keys(weeks).length <= 2;
+    const minD = wDays[0].dayNum, maxD = wDays[wDays.length - 1].dayNum;
+    return `
+      <details class="week-group" ${shouldOpen ? 'open' : ''}>
+        <summary>
+          <span>第 ${wNum} 周（Day ${minD} – Day ${maxD}）</span>
+          <span class="pill ${wDone === wDays.length ? 'pill-green' : 'pill-gray'}">已完成 ${wDone}/${wDays.length} 天 ▾</span>
+        </summary>
+        <div>
+          ${wDays.map(d => {
+            const done = !!completed[d.dayNum];
+            const isCur = d.dayNum === curDay;
+            const typeBadge = d.type === 'exam'
+              ? '<span class="pill pill-red">📝 模拟考</span>'
+              : (d.type === 'review' ? '<span class="pill pill-purple">🔁 复习</span>' : '<span class="pill pill-blue">📖 新课</span>');
+            return `
+              <div class="day-row ${isCur ? 'is-current' : ''} ${done ? 'is-done' : ''}" onclick="startPlanDay(${d.dayNum})">
+                <div class="day-num">Day ${d.dayNum}</div>
+                <div>${typeBadge}</div>
+                <div>
+                  <div class="day-title">${d.title}</div>
+                  <div class="day-sub">${d.subtitle} · 约 ${d.estMinutes} 分钟</div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  ${done ? '<span class="pill pill-green">✅ 已打卡</span>' : (isCur ? '<span class="pill pill-warn">▶ 今日任务</span>' : '<span class="pill pill-gray">待学</span>')}
+                  <span style="font-size:12px;color:var(--primary);font-weight:700;">进入 →</span>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </details>
+    `;
+  }).join('');
+}
+
+function renderDirectoryGrid() {
+  const q = app.dirSearch;
+  const list = MODULES.filter(m => {
+    if (app.dirGrade !== 'all' && m.grade !== app.dirGrade) return false;
+    if (!q) return true;
+    const hay = [m.code, m.title, m.renjiao, m.huyue, m.desc, ...(m.atoms || []).map(a => a.name)].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  document.getElementById('dirModuleGrid').innerHTML = list.map(m => {
+    const score = getModuleMastery(m);
+    const barColor = score >= 80 ? '#10b981' : (score >= 60 ? '#f59e0b' : '#ef4444');
+    return `
+      <div class="dir-card" onclick="jumpFreeModule('${m.id}', 1)">
+        <div>
+          <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
+            <span class="pill pill-blue">${m.code} · ${m.gradeLabel}</span>
+            <span class="pill pill-warn">${m.freq[app.region]}</span>
+          </div>
+          <div style="font-size:14px;font-weight:800;">${m.icon || ''} ${m.title}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:2px;">${app.edition === 'renjiao' ? m.renjiao : m.huyue}</div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar"><div class="progress-fill" style="width:${score}%;background:${barColor};"></div></div>
+          <div class="progress-text" style="color:${barColor};">${score}%</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+// ==================== 4. 定制 / 切换计划弹窗（实时预览 + 校验） ====================
+function openPlanModal() {
+  activePresetStage = (planState && planState.plan && planState.plan.stage) || 'all';
+  renderPresetPlansGrid();
+  renderCustomModuleCheckboxes();
+  setCustomMode(customCfg.mode);
+  updateCustomPreview();
+  setPlanModalTab('presets');
+  document.getElementById('planModal').classList.add('open');
+}
+
+function setPresetStage(st) {
+  activePresetStage = st;
+  renderPresetPlansGrid();
+}
+
+function setPlanModalTab(tab) {
+  document.querySelectorAll('[data-pm]').forEach(b => b.classList.toggle('active', b.dataset.pm === tab));
+  document.getElementById('pmPresetsPane').style.display = tab === 'presets' ? 'block' : 'none';
+  document.getElementById('pmCustomPane').style.display = tab === 'custom' ? 'block' : 'none';
+  document.getElementById('planModalFooter').style.display = tab === 'custom' ? 'flex' : 'none';
+  if (tab === 'custom') updateCustomPreview();
+}
+
+function renderPresetPlansGrid() {
+  document.querySelectorAll('[data-pstage]').forEach(b => b.classList.toggle('active', b.dataset.pstage === activePresetStage));
+  const stageInfo = window.StudyPlanner.getStages().find(s => s.key === activePresetStage);
+  const descEl = document.getElementById('presetStageDesc');
+  if (descEl && stageInfo) descEl.textContent = '📌 ' + stageInfo.desc;
+
+  const presets = window.StudyPlanner.getPresetsByStage(activePresetStage);
+  const curPreset = planState && planState.plan ? planState.plan.presetId : '';
+  document.getElementById('presetPlansGrid').innerHTML = presets.map(p => {
+    const pv = window.StudyPlanner.previewPlan(p, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+    const examStr = pv.stats.examDaysCount ? ` + ${pv.stats.examDaysCount}天模拟考` : '';
+    return `
+      <div class="preset-plan-card ${curPreset === p.id ? 'active' : ''}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
+            <span class="pill ${p.mode === 'review_only' ? 'pill-red' : 'pill-blue'}">${p.badge}</span>
+            <span style="font-size:11px;color:var(--ink-3);font-weight:700;">${pv.stats.totalDays}天 · 约${pv.stats.avgMinutesPerDay}分/天</span>
+          </div>
+          <div style="font-size:15px;font-weight:800;">${p.name}</div>
+          <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">${p.desc}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:6px;">排期：${pv.stats.studyDaysCount}学习 + ${pv.stats.reviewDaysCount}复习${examStr} · 严限 ${pv.stats.moduleCount} 模块</div>
+        </div>
+        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="activatePresetPlan('${p.id}')">启用此计划</button>
+      </div>
+    `;
+  }).join('');
+}
+
+function syncActiveDayToPlanStart() {
+  const firstDay = planState && planState.plan && planState.plan.days && planState.plan.days[0];
+  app.activeDayNum = firstDay ? firstDay.dayNum : 1;
+  app.activeModuleId = (firstDay && firstDay.primaryModuleId) || (MODULES[0] && MODULES[0].id) || 'm1';
+  app.activeStep = 1;
+  videoTime = 0;
+  stopVideo();
+  saveAppState();
+}
+
+function activatePresetPlan(presetId) {
+  const preset = window.StudyPlanner.getPresets().find(p => p.id === presetId);
+  if (!preset) return;
+  planState = window.StudyPlanner.createAndSavePlan(preset, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  syncActiveDayToPlanStart();
+  closeModal('planModal');
+  renderPlanHome();
+  showToast('已启用新计划：' + preset.name);
+}
+
+function renderCustomModuleCheckboxes() {
+  const sysBox = document.getElementById('cmCustomModBox');
+  const revBox = document.getElementById('cmRevModBox');
+  sysBox.innerHTML = MODULES.map(m => `
+    <label class="mod-check-lbl">
+      <input type="checkbox" ${customCfg.moduleIds.includes(m.id) ? 'checked' : ''} onchange="toggleCustomMod('${m.id}', this.checked, false)" />
+      <span>${m.code} ${m.title.slice(0, 7)}</span>
+    </label>
+  `).join('');
+  revBox.innerHTML = MODULES.map(m => `
+    <label class="mod-check-lbl">
+      <input type="checkbox" ${customCfg.focusModuleIds.includes(m.id) ? 'checked' : ''} onchange="toggleCustomMod('${m.id}', this.checked, true)" />
+      <span>${m.code} ${m.title.slice(0, 7)}</span>
+    </label>
+  `).join('');
+}
+
+function toggleCustomMod(id, checked, isRev) {
+  const arr = isRev ? customCfg.focusModuleIds : customCfg.moduleIds;
+  const idx = arr.indexOf(id);
+  if (checked && idx === -1) arr.push(id);
+  if (!checked && idx !== -1) arr.splice(idx, 1);
+  updateCustomPreview();
+}
+
+function setCustomMode(mode) {
+  customCfg.mode = mode;
+  document.querySelectorAll('[data-cmode]').forEach(b => b.classList.toggle('active', b.dataset.cmode === mode));
+  document.getElementById('cmSysFields').style.display = mode === 'systematic' ? 'block' : 'none';
+  document.getElementById('cmRevFields').style.display = mode === 'review_only' ? 'block' : 'none';
+  updateCustomPreview();
+}
+
+function setCustomScope(sc) {
+  customCfg.scope = sc;
+  document.querySelectorAll('[data-cscope]').forEach(b => b.classList.toggle('active', b.dataset.cscope === sc));
+  document.getElementById('cmCustomModBox').style.display = sc === 'custom' ? 'grid' : 'none';
+  updateCustomPreview();
+}
+
+function setCustomDays(n) {
+  customCfg.totalDays = n;
+  document.getElementById('cmDaysInput').value = n;
+  document.querySelectorAll('[data-cdays]').forEach(b => b.classList.toggle('active', +b.dataset.cdays === n));
+  updateCustomPreview();
+}
+function onCustomDaysInput(val) {
+  customCfg.totalDays = Math.max(5, Math.min(120, parseInt(val, 10) || 30));
+  document.querySelectorAll('[data-cdays]').forEach(b => b.classList.toggle('active', +b.dataset.cdays === customCfg.totalDays));
+  updateCustomPreview();
+}
+
+function setCustomRevInt(n) {
+  customCfg.reviewInterval = n;
+  document.getElementById('cmRevInput').value = n || '';
+  document.querySelectorAll('[data-crev]').forEach(b => b.classList.toggle('active', +b.dataset.crev === n));
+  updateCustomPreview();
+}
+function onCustomRevInput(val) {
+  const n = parseInt(val, 10);
+  customCfg.reviewInterval = Number.isNaN(n) ? 0 : Math.max(2, Math.min(14, n));
+  document.querySelectorAll('[data-crev]').forEach(b => b.classList.toggle('active', +b.dataset.crev === customCfg.reviewInterval));
+  updateCustomPreview();
+}
+
+function setCustomRevScope(sc) {
+  customCfg.revScope = sc;
+  document.querySelectorAll('[data-crscope]').forEach(b => b.classList.toggle('active', b.dataset.crscope === sc));
+  document.getElementById('cmRevModBox').style.display = sc === 'custom' ? 'grid' : 'none';
+  updateCustomPreview();
+}
+
+function toggleFinalMock(checked) {
+  customCfg.includeFinalMock = !!checked;
+  updateCustomPreview();
+}
+
+function setCustomRevDays(n) {
+  customCfg.revDays = n;
+  document.getElementById('cmRevDaysInput').value = n;
+  document.querySelectorAll('[data-crdays]').forEach(b => b.classList.toggle('active', +b.dataset.crdays === n));
+  updateCustomPreview();
+}
+function onCustomRevDaysInput(val) {
+  customCfg.revDays = Math.max(1, Math.min(30, parseInt(val, 10) || 7));
+  document.querySelectorAll('[data-crdays]').forEach(b => b.classList.toggle('active', +b.dataset.crdays === customCfg.revDays));
+  updateCustomPreview();
+}
+
+function buildConfigFromForm() {
+  if (customCfg.mode === 'review_only') {
+    return {
+      presetId: 'custom',
+      mode: 'review_only',
+      scope: customCfg.revScope,
+      moduleIds: customCfg.revScope === 'custom' ? customCfg.focusModuleIds.slice() : [],
+      totalDays: customCfg.revDays,
+      includeFinalMock: customCfg.includeFinalMock
+    };
+  }
+  return {
+    presetId: 'custom',
+    mode: 'systematic',
+    scope: customCfg.scope,
+    moduleIds: customCfg.scope === 'custom' ? customCfg.moduleIds.slice() : [],
+    totalDays: customCfg.totalDays,
+    reviewInterval: customCfg.reviewInterval
+  };
+}
+
+function updateCustomPreview() {
+  const cfg = buildConfigFromForm();
+  const pv = window.StudyPlanner.previewPlan(cfg, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  const codes = pv.scopeModuleIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id).join('/');
+  const sample = pv.days.slice(0, 4).map(d => `Day ${d.dayNum}: ${d.type === 'exam' ? '📝模拟考' : (d.type === 'review' ? '🔁' : '') + d.title.slice(0, 10)}`).join(' → ');
+  const examTxt = pv.stats.examDaysCount ? ` + ${pv.stats.examDaysCount} 天期末模拟` : '';
+  document.getElementById('customPlanPreview').innerHTML = `
+    <strong>📋 实时排期预览：${pv.name}</strong><br/>
+    共 <b>${pv.stats.totalDays} 天</b>（${pv.stats.studyDaysCount} 天新课 + ${pv.stats.reviewDaysCount} 天复习${examTxt}）· 严格限定 <b>${codes}</b>（${pv.stats.moduleCount}模块零超纲）· 日均约 <b>${pv.stats.avgMinutesPerDay} 分钟</b><br/>
+    <span style="font-size:11px;color:var(--ink-3);">节奏预览：${sample}${pv.days.length > 4 ? ' ...' : ''}</span>
+  `;
+}
+
+function applyCustomPlan() {
+  const cfg = buildConfigFromForm();
+  if (cfg.scope === 'custom' && (!cfg.moduleIds || !cfg.moduleIds.length)) {
+    showToast('请至少勾选 1 个模块！');
+    return;
+  }
+  planState = window.StudyPlanner.createAndSavePlan(cfg, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  syncActiveDayToPlanStart();
+  closeModal('planModal');
+  renderPlanHome();
+  showToast('✅ 已生成并启用自定义计划（严格不超纲）！');
+}
+
+// ==================== 5. VIEW 2: 沉浸学习（4步单步引导流 & 3步复习流） ====================
+function setLearnStep(step) {
+  if (app.activeStep === 2 && step !== 2 && window.PhysicsLabs) {
+    window.PhysicsLabs.unmount();
+  }
+  if (step !== 1) stopVideo();
+  app.activeStep = step;
+  saveAppState();
+  renderLearnView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function selectDaySubModule(modId) {
+  if (window.PhysicsLabs) window.PhysicsLabs.unmount();
+  stopVideo();
+  app.activeModuleId = modId;
+  app.activeStep = 1;
+  videoTime = 0;
+  saveAppState();
+  renderLearnView();
+}
+
+function renderLearnView() {
+  // Always clean previous lab before re-rendering stage
+  if (window.PhysicsLabs) window.PhysicsLabs.unmount();
+
+  const day = getActivePlanDayObj();
+  const isReviewDay = !!(day && day.type === 'review');
+  const isExamDay = !!(day && day.type === 'exam');
+
+  // 防御校验：若处于学习日但 activeModuleId 不在本日模块列表内，自动对齐到本日主模块
+  if (day && day.type === 'study' && Array.isArray(day.moduleIds) && day.moduleIds.length && !day.moduleIds.includes(app.activeModuleId)) {
+    app.activeModuleId = day.primaryModuleId || day.moduleIds[0];
+    saveAppState();
+  }
+
+  // Populate compact module dropdown
+  const sel = document.getElementById('quickModuleSelect');
+  sel.innerHTML = `<option value="">切换任意模块 ▾</option>` + MODULES.map(m => `<option value="${m.id}">${m.code} ${m.title}</option>`).join('');
+  sel.value = MODULE_MAP[app.activeModuleId] ? app.activeModuleId : '';
+
+  if (isExamDay) {
+    document.getElementById('learnDayPill').textContent = `Day ${day.dayNum} · 📝 期末综合模拟日`;
+    document.getElementById('learnDayPill').className = 'pill pill-red';
+    document.getElementById('learnCtxTitle').textContent = day.title;
+    document.getElementById('learnCtxChap').textContent = `严格不超纲（${planState.plan.scopeLabel || '本计划范围'}）`;
+    document.getElementById('multiModStrip').style.display = 'none';
+    renderExamDayFlow(day);
+    return;
+  }
+
+  if (isReviewDay) {
+    document.getElementById('learnDayPill').textContent = `Day ${day.dayNum} · 🔁 复习巩固日`;
+    document.getElementById('learnDayPill').className = 'pill pill-purple';
+    document.getElementById('learnCtxTitle').textContent = day.title;
+    document.getElementById('learnCtxChap').textContent = day.subtitle;
+    document.getElementById('multiModStrip').style.display = 'none';
+    renderReviewDayFlow(day);
+    return;
+  }
+
+  // Study day or free module study
+  const mod = MODULE_MAP[app.activeModuleId] || MODULES[0];
+  const lesson = LESSONS[mod.id];
+  if (!mod || !lesson) return;
+
+  document.getElementById('learnDayPill').textContent = day ? `Day ${day.dayNum} · 新课` : '自由学习';
+  document.getElementById('learnDayPill').className = 'pill pill-blue';
+  document.getElementById('learnCtxTitle').textContent = `${mod.icon || ''} ${mod.code} ${mod.title}`;
+  document.getElementById('learnCtxChap').textContent = app.edition === 'renjiao' ? lesson.renjiaoChap : lesson.huyueChap;
+
+  // Multi-module switcher for tight schedules (e.g. 7 days for 15 modules)
+  const multiStrip = document.getElementById('multiModStrip');
+  if (day && day.moduleIds && day.moduleIds.length > 1) {
+    multiStrip.style.display = 'flex';
+    multiStrip.innerHTML = `<span style="font-size:12px;font-weight:700;color:var(--ink-3);align-self:center;">本日包含 ${day.moduleIds.length} 个模块：</span>` +
+      day.moduleIds.map((id, i) => {
+        const mm = MODULE_MAP[id];
+        return `<button class="f-pill ${id === mod.id ? 'active' : ''}" onclick="selectDaySubModule('${id}')">${i + 1}. ${mm ? mm.code + ' ' + mm.title : id}</button>`;
+      }).join('');
+  } else {
+    multiStrip.style.display = 'none';
+  }
+
+  // 4-Step Stepper
+  const step = Math.max(1, Math.min(4, app.activeStep || 1));
+  const stepsMeta = [
+    { n: 1, name: '微课精讲', hint: '看4分钟动画与口诀' },
+    { n: 2, name: '动手实验', hint: '实时调参验证规律' },
+    { n: 3, name: '本节 4 题', hint: 'L1–L3 分层自测' },
+    { n: 4, name: '复盘打卡', hint: '清错题 + 打卡今日' }
+  ];
+  const stepper = document.getElementById('learnStepper');
+  stepper.className = 'stepper';
+  stepper.innerHTML = stepsMeta.map(s => `
+    <button class="step-tab ${s.n === step ? 'active' : (s.n < step ? 'done' : '')}" onclick="setLearnStep(${s.n})">
+      <span class="step-circle">${s.n < step ? '✓' : s.n}</span>
+      <div><div class="step-name">${s.name}</div><div class="step-hint">${s.hint}</div></div>
+    </button>
+  `).join('');
+
+  const stage = document.getElementById('learnStageRoot');
+  if (step === 1) renderStudyStep1(stage, mod, lesson, day);
+  else if (step === 2) renderStudyStep2(stage, mod, lesson);
+  else if (step === 3) renderStudyStep3(stage, mod);
+  else renderStudyStep4(stage, mod, day);
+}
+
+// Step 1: 专注微课精讲 + 一句口诀 + 精简公式卡（原子清单/避坑表优雅折叠）
+function renderStudyStep1(stage, mod, lesson, day) {
+  const atoms = mod.atoms || [];
+  const focusIdxs = (day && day.primaryModuleId === mod.id && day.atomIndices && day.atomIndices.length) ? day.atomIndices : atoms.map((_, i) => i);
+  const doneCnt = atoms.filter((_, i) => app.masteredAtoms[mod.id + '_' + i]).length;
+
+  stage.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="pill pill-blue">Step 1 / 4 · 先看懂原理再动手</span>
+          <span style="font-size:13px;color:var(--ink-2);margin-left:6px;">${lesson.hook}</span>
+        </div>
+        <button class="pill pill-gray" id="speedBtn" onclick="cycleVideoSpeed()">${videoSpeed.toFixed(2).replace(/\.00$/, '.0')}× 倍速</button>
+      </div>
+
+      <div class="video-screen">
+        <div class="video-watermark">粤理通防盗水印 · 138****9026</div>
+        <div>
+          <span class="video-stage-badge" id="videoStageBadge"></span>
+          <div class="video-visual-title" id="videoVisualTitle"></div>
+          <div class="video-visual-desc" id="videoVisualDesc"></div>
+        </div>
+        <div class="video-subtitle" id="videoSubtitle"></div>
+      </div>
+
+      <div class="video-controls">
+        <button class="play-btn" id="playBtn" onclick="toggleVideoPlay()">▶</button>
+        <div class="timeline-bar" onclick="seekVideoBar(event)"><div class="timeline-fill" id="timelineFill" style="width:5%;"></div></div>
+        <span class="time-label" id="videoTimeLabel">00:00 / 04:00</span>
+      </div>
+      <div class="chapter-pills" id="videoChapters"></div>
+
+      <div class="mnemonic-box">
+        <strong>🎯 一句话考场口诀：</strong>${lesson.mantra || ''}
+      </div>
+
+      <div class="formula-strip">
+        ${(lesson.notes || []).map(n => `
+          <div class="formula-card">
+            <div style="font-size:13px;font-weight:800;">📌 ${n.title}</div>
+            ${n.formula ? `<div class="note-formula">${n.formula}</div>` : ''}
+            <div style="font-size:12px;color:var(--ink-2);">${(n.points || [])[0] || ''}</div>
+          </div>
+        `).join('')}
+      </div>
+
+      <details class="fold-box">
+        <summary>
+          <span>🧩 展开本节原子知识点清单（今日聚焦 ${focusIdxs.length} 条 · 已掌握 ${doneCnt}/${atoms.length}）</span>
+          <span class="pill pill-green">点击展开 ▾</span>
+        </summary>
+        <div class="fold-body">
+          <div class="atoms-check-grid">
+            ${atoms.map((a, i) => {
+              const done = !!app.masteredAtoms[mod.id + '_' + i];
+              const isFocus = focusIdxs.includes(i);
+              return `
+                <div class="atom-card ${done ? 'done' : ''}">
+                  <div>
+                    <div style="font-size:12px;font-weight:800;">${isFocus ? '⭐ ' : ''}${i + 1}. ${a.name}</div>
+                    <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${a.keyPoint}</div>
+                  </div>
+                  <button class="btn btn-sm ${done ? 'btn-success' : 'btn-outline'}" onclick="toggleAtomMastered('${mod.id}', ${i})">${done ? '已掌握' : '打卡'}</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </details>
+
+      <details class="fold-box">
+        <summary>
+          <span>⚠️ 展开广东中考高频易错避坑表（${(lesson.pitfalls || []).length} 条）</span>
+          <span class="pill pill-warn">点击展开 ▾</span>
+        </summary>
+        <div class="fold-body">
+          <table class="pitfall-table">
+            <thead><tr><th>常见误区陷阱</th><th>正确物理规律与防错动作</th></tr></thead>
+            <tbody>${(lesson.pitfalls || []).map(p => `<tr><td>${p.trap}</td><td><b>${p.fix}</b></td></tr>`).join('')}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <div class="step-footer-bar">
+        <span style="font-size:12px;color:var(--ink-3);">看完微课核心模型，下一步亲手做实验验证！</span>
+        <button class="btn btn-primary btn-lg" onclick="setLearnStep(2)">学懂了，去做互动实验 →</button>
+      </div>
+    </div>
+  `;
+  updateVideoUI();
+}
+
+// Step 2: 全宽沉浸动手实验
+function renderStudyStep2(stage, mod, lesson) {
+  stage.innerHTML = `
+    <div class="card">
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div><strong>🎯 实验通关小目标：</strong>${lesson.labIntro || '拖动滑块或切换开关，亲手验证本节核心物理规律！'}</div>
+        <span class="pill pill-blue">Step 2 / 4 · 零幻觉交互实验室</span>
+      </div>
+      <div id="focusedLabMount"></div>
+      <div class="step-footer-bar">
+        <button class="btn btn-outline" onclick="setLearnStep(1)">← 回看微课精讲</button>
+        <button class="btn btn-primary btn-lg" onclick="setLearnStep(3)">玩明白了，去刷本节 4 题 →</button>
+      </div>
+    </div>
+  `;
+  if (window.PhysicsLabs) {
+    window.PhysicsLabs.mount(document.getElementById('focusedLabMount'), mod.labType || mod.id, { region: app.region, edition: app.edition });
+  }
+}
+
+// Step 3: 仅展示本模块 4 题分层闯关
+function renderStudyStep3(stage, mod) {
+  const modQs = QUESTIONS.filter(q => q.topic === mod.id);
+  const doneCnt = modQs.filter(q => app.attempts[q.id]).length;
+  const okCnt = modQs.filter(q => app.attempts[q.id] && app.attempts[q.id].correct).length;
+  stage.innerHTML = `
+    <div class="card" style="margin-bottom:14px;padding:14px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <span class="pill pill-blue">Step 3 / 4 · 本节专属 4 题闯关</span>
+          <strong style="font-size:15px;margin-left:6px;">${mod.code} ${mod.title}（L1基础 → L2变式 → L3广东真题）</strong>
+        </div>
+        <span style="font-size:13px;font-weight:800;color:var(--primary);">已完成 ${doneCnt}/${modQs.length} 题 · 答对 ${okCnt} 题</span>
+      </div>
+    </div>
+    <div id="step3QuizList">${renderQuestionCardsHTML(modQs, true)}</div>
+    <div class="card">
+      <div class="step-footer-bar" style="margin-top:0;padding-top:0;border-top:none;">
+        <button class="btn btn-outline" onclick="setLearnStep(2)">← 回去做互动实验</button>
+        <button class="btn btn-primary btn-lg" onclick="setLearnStep(4)">查看本节小结并打卡 →</button>
+      </div>
+    </div>
+  `;
+}
+
+// Step 4: 本节复盘 + 现场举一反三 + 今日打卡
+function renderStudyStep4(stage, mod, day) {
+  const modQs = QUESTIONS.filter(q => q.topic === mod.id);
+  const answered = modQs.filter(q => app.attempts[q.id]);
+  const okCnt = answered.filter(q => app.attempts[q.id].correct).length;
+  const missedQs = modQs.filter(q => app.wrongBook[q.id] && !app.wrongBook[q.id].mastered);
+  const atoms = mod.atoms || [];
+  const focusIdxs = (day && day.primaryModuleId === mod.id && day.atomIndices && day.atomIndices.length) ? day.atomIndices : atoms.map((_, i) => i);
+  const isDayDone = !!(day && planState && planState.completedDays[day.dayNum]);
+
+  stage.innerHTML = `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div>
+          <span class="pill pill-green">Step 4 / 4 · 本节复盘与打卡</span>
+          <h3 style="font-size:18px;margin-top:6px;">${mod.code} ${mod.title} · 学习小结</h3>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <span class="pill pill-blue">本节答题：${answered.length}/${modQs.length}</span>
+          <span class="pill pill-green">答对：${okCnt} 题</span>
+          <span class="pill ${missedQs.length ? 'pill-red' : 'pill-green'}">待清错题：${missedQs.length} 题</span>
+        </div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:6px;">1️⃣ 确认今日已掌握的原子知识点（点击打卡）：</div>
+        <div class="atoms-check-grid">
+          ${focusIdxs.map(i => {
+            const a = atoms[i]; if (!a) return '';
+            const done = !!app.masteredAtoms[mod.id + '_' + i];
+            return `
+              <div class="atom-card ${done ? 'done' : ''}">
+                <div><div style="font-size:12px;font-weight:800;">${i + 1}. ${a.name}</div><div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${a.keyPoint}</div></div>
+                <button class="btn btn-sm ${done ? 'btn-success' : 'btn-outline'}" onclick="toggleAtomMastered('${mod.id}', ${i})">${done ? '✅ 已掌握' : '确认掌握'}</button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">2️⃣ 本节待清错题（当场归因 + 举一反三变式直接清零）：</div>
+        ${missedQs.length
+          ? missedQs.map(q => renderWrongCardHTML(app.wrongBook[q.id])).join('')
+          : `<div class="insight-banner success" style="margin-top:0;">🎉 本模块目前没有未清零错题！直接点击下方按钮完成今日打卡吧！</div>`}
+      </div>
+
+      <div class="step-footer-bar">
+        <button class="btn btn-outline" onclick="setLearnStep(3)">← 返回本节 4 题</button>
+        ${day
+          ? `<button class="btn btn-success btn-lg" onclick="completeCurrentDay(${day.dayNum})">${isDayDone ? `✅ Day ${day.dayNum} 已打卡（查看进度）` : `✅ 完成本节并打卡 Day ${day.dayNum}`}</button>`
+          : `<button class="btn btn-primary btn-lg" onclick="switchView('plan')">✅ 完成自由学习，返回今日计划</button>`}
+      </div>
+    </div>
+  `;
+}
+
+// 复习巩固日 3 步专属流
+function renderReviewDayFlow(day) {
+  const step = Math.max(1, Math.min(3, app.activeStep || 1));
+  const stepsMeta = [
+    { n: 1, name: '口诀与避坑速查', hint: '快速唤醒前期核心模型' },
+    { n: 2, name: '错题与混合变式测', hint: '清零错题 + 4题混合巩固' },
+    { n: 3, name: '复习总结与打卡', hint: '验收本次复习巩固' }
+  ];
+  const stepper = document.getElementById('learnStepper');
+  stepper.className = 'stepper three-step';
+  stepper.innerHTML = stepsMeta.map(s => `
+    <button class="step-tab ${s.n === step ? 'active' : (s.n < step ? 'done' : '')}" onclick="setLearnStep(${s.n})">
+      <span class="step-circle">${s.n < step ? '✓' : s.n}</span>
+      <div><div class="step-name">${s.name}</div><div class="step-hint">${s.hint}</div></div>
+    </button>
+  `).join('');
+
+  const revMods = (day.reviewModuleIds && day.reviewModuleIds.length ? day.reviewModuleIds : [day.primaryModuleId])
+    .map(id => MODULE_MAP[id]).filter(Boolean);
+  const stage = document.getElementById('learnStageRoot');
+
+  if (step === 1) {
+    stage.innerHTML = `
+      <div class="card">
+        <span class="pill pill-purple">复习 Step 1 / 3 · 口诀与避坑闪卡速查</span>
+        <h3 style="font-size:17px;margin:8px 0 12px;">快速回顾本轮 ${revMods.length} 个核心模块的秒杀口诀与易错点</h3>
+        ${revMods.map(m => {
+          const L = LESSONS[m.id];
+          return `
+            <div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--surface-soft);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:15px;">${m.icon || ''} ${m.code} ${m.title}</strong>
+                <button class="btn btn-outline btn-sm" onclick="jumpFreeModule('${m.id}', 2)">🔬 重玩本模块实验</button>
+              </div>
+              <div class="mnemonic-box" style="margin-top:8px;margin-bottom:8px;"><strong>🎯 考场口诀：</strong>${L ? L.mantra : ''}</div>
+              <div style="font-size:12px;color:var(--ink-2);">
+                ${L && L.pitfalls ? L.pitfalls.map(p => `<div style="margin-top:4px;">⚠️ <b>陷阱：</b>${p.trap} → <span style="color:var(--success);font-weight:700;">${p.fix}</span></div>`).join('') : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+        <div class="step-footer-bar">
+          <span style="font-size:12px;color:var(--ink-3);">口诀过一遍，马上用错题和混合小测检验真掌握！</span>
+          <button class="btn btn-primary btn-lg" onclick="setLearnStep(2)">记牢了，去清错题与混合小测 →</button>
+        </div>
+      </div>
+    `;
+  } else if (step === 2) {
+    const revIds = new Set(revMods.map(m => m.id));
+    const planScopeSet = new Set(getPlanScopeModuleIds());
+    // 严格按当前计划范围过滤错题（严禁给八上学生弹九年级错题！），本日复习模块错题排最前
+    const pendingWrongs = Object.values(app.wrongBook)
+      .filter(w => !w.mastered && QUESTION_MAP[w.qid] && planScopeSet.has(QUESTION_MAP[w.qid].topic))
+      .sort((a, b) => Number(revIds.has(QUESTION_MAP[b.qid].topic)) - Number(revIds.has(QUESTION_MAP[a.qid].topic)));
+    // 按 revMods 跨模块轮询各抽 1–2 题凑满 4 题，确保真正覆盖本轮复习的多个模块
+    const buckets = revMods.map(m => QUESTIONS.filter(q => q.topic === m.id));
+    const review4 = [];
+    for (let round = 0; review4.length < 4 && round < 4; round++) {
+      for (const b of buckets) {
+        if (b[round] && review4.length < 4) review4.push(b[round]);
+      }
+    }
+    stage.innerHTML = `
+      <div class="card" style="margin-bottom:14px;">
+        <span class="pill pill-purple">复习 Step 2 / 3 · 本范围错题清零 + 4题混合巩固</span>
+        <h3 style="font-size:16px;margin:8px 0 10px;">📓 第一部分：本计划范围待清错题（${pendingWrongs.length} 题 · 严格不超纲）</h3>
+        ${pendingWrongs.length
+          ? pendingWrongs.slice(0, 3).map(w => renderWrongCardHTML(w)).join('')
+          : '<div class="insight-banner success" style="margin-top:0;">🎉 本学习范围内的错题已全部清空！直接完成下方 4 题混合自测即可。</div>'}
+      </div>
+      <div class="card" style="margin-bottom:14px;padding:14px 18px;">
+        <h3 style="font-size:16px;">🎯 第二部分：本轮复习模块 4 题混合小测</h3>
+      </div>
+      ${renderQuestionCardsHTML(review4, true)}
+      <div class="card">
+        <div class="step-footer-bar" style="margin-top:0;padding-top:0;border-top:none;">
+          <button class="btn btn-outline" onclick="setLearnStep(1)">← 回看口诀速查</button>
+          <button class="btn btn-primary btn-lg" onclick="setLearnStep(3)">进入复习总结与打卡 →</button>
+        </div>
+      </div>
+    `;
+  } else {
+    const isDone = !!(planState && planState.completedDays[day.dayNum]);
+    const conqCnt = Object.values(app.wrongBook).filter(w => w.mastered && QUESTION_MAP[w.qid]).length;
+    stage.innerHTML = `
+      <div class="card">
+        <span class="pill pill-green">复习 Step 3 / 3 · 复习巩固验收</span>
+        <h3 style="font-size:18px;margin:8px 0;">🔁 ${day.title} · 复盘完成！</h3>
+        <div class="insight-banner success">
+          按照艾宾浩斯遗忘曲线定期插入复习巩固日，能把短期记忆转化为稳固的考场解题直觉。累计已攻克错题 <b>${conqCnt}</b> 道！
+        </div>
+        <div class="step-footer-bar">
+          <button class="btn btn-outline" onclick="setLearnStep(2)">← 返回错题与混合小测</button>
+          <button class="btn btn-success btn-lg" onclick="completeCurrentDay(${day.dayNum})">${isDone ? `✅ Day ${day.dayNum} 已打卡（查看进度）` : `✅ 完成本次复习并打卡 Day ${day.dayNum}`}</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// 期末 / 阶段综合模拟考日 3 步专属流（严格按 scopeModuleIds 隔离，零超纲）
+function renderExamDayFlow(day) {
+  const step = Math.max(1, Math.min(3, app.activeStep || 1));
+  const stepsMeta = [
+    { n: 1, name: '公式与雷区速览', hint: '一页过完本学期核心考点' },
+    { n: 2, name: '6题期末仿真模拟', hint: '严格不超纲 · 实时判分诊断' },
+    { n: 3, name: '本学期错题清零打卡', hint: '终极清零并完成冲刺' }
+  ];
+  const stepper = document.getElementById('learnStepper');
+  stepper.className = 'stepper three-step';
+  stepper.innerHTML = stepsMeta.map(s => `
+    <button class="step-tab ${s.n === step ? 'active' : (s.n < step ? 'done' : '')}" onclick="setLearnStep(${s.n})">
+      <span class="step-circle">${s.n < step ? '✓' : s.n}</span>
+      <div><div class="step-name">${s.name}</div><div class="step-hint">${s.hint}</div></div>
+    </button>
+  `).join('');
+
+  const scopeIds = getPlanScopeModuleIds();
+  const scopeSet = new Set(scopeIds);
+  const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
+  const stage = document.getElementById('learnStageRoot');
+
+  if (step === 1) {
+    stage.innerHTML = `
+      <div class="card">
+        <span class="pill pill-red">期末模拟 Step 1 / 3 · 本学期核心公式与易错雷区一页速览</span>
+        <h3 style="font-size:17px;margin:8px 0 12px;">考前 5 分钟速扫（仅含本计划 ${scopeMods.length} 个模块，零超纲）</h3>
+        ${scopeMods.map(m => {
+          const L = LESSONS[m.id];
+          const formulas = (L && L.notes ? L.notes.map(n => n.formula).filter(Boolean) : []);
+          return `
+            <div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface-soft);">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:14px;">${m.icon || ''} ${m.code} ${m.title}</strong>
+                <button class="btn btn-outline btn-sm" onclick="jumpFreeModule('${m.id}', 2)">🔬 快速看实验</button>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
+                ${formulas.map(f => `<span class="note-formula">${f}</span>`).join('')}
+              </div>
+              <div style="font-size:12px;color:var(--primary-dark);font-weight:700;">🎯 口诀：${L ? L.mantra : ''}</div>
+              ${L && L.pitfalls && L.pitfalls[0] ? `<div style="font-size:12px;color:var(--ink-2);margin-top:4px;">⚠️ 雷区：${L.pitfalls[0].trap} → <b>${L.pitfalls[0].fix}</b></div>` : ''}
+            </div>
+          `;
+        }).join('')}
+        <div class="step-footer-bar">
+          <span style="font-size:12px;color:var(--ink-3);">公式口诀已就位，开始 6 题期末仿真检测！</span>
+          <button class="btn btn-primary btn-lg" onclick="setLearnStep(2)">开始本学期 6 题期末仿真模拟 →</button>
+        </div>
+      </div>
+    `;
+  } else if (step === 2) {
+    // 严格从本计划 scopeMods 按模块跨章轮询抽 6 题（优先 L2/L3 期末与真题难度，再补 L1）
+    const buckets = scopeMods.map(m => {
+      const mqs = QUESTIONS.filter(q => q.topic === m.id);
+      return [...mqs.filter(q => q.level === 'L3'), ...mqs.filter(q => q.level === 'L2'), ...mqs.filter(q => q.level === 'L1')];
+    });
+    const mock6 = [];
+    for (let r = 0; mock6.length < 6 && r < 4; r++) {
+      for (const b of buckets) {
+        if (b[r] && mock6.length < 6) mock6.push(b[r]);
+      }
+    }
+    const answered = mock6.filter(q => app.attempts[q.id]);
+    const okCnt = answered.filter(q => app.attempts[q.id].correct).length;
+    const simScore = answered.length ? Math.round((okCnt / mock6.length) * 100) : 0;
+    const weakSet = new Set(answered.filter(q => !app.attempts[q.id].correct).map(q => q.topic));
+    const weakNames = [...weakSet].map(id => MODULE_MAP[id] ? `${MODULE_MAP[id].code} ${MODULE_MAP[id].title}` : id);
+
+    stage.innerHTML = `
+      <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,#fff7ed,#eff6ff);border-color:#fed7aa;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <span class="pill pill-red">期末模拟 Step 2 / 3 · 本学期 6 题仿真小测</span>
+            <h3 style="font-size:16px;margin-top:6px;">已作答 ${answered.length}/${mock6.length} 题 · 仿真折算分：<span style="color:var(--primary);font-size:20px;">${answered.length ? simScore + ' 分' : '待作答'}</span></h3>
+          </div>
+          <div style="font-size:12px;color:var(--ink-2);">
+            ${weakNames.length ? `⚠️ 模拟暴露薄弱模块：<b style="color:var(--danger);">${weakNames.join('、')}</b>` : (answered.length === mock6.length ? '<b style="color:var(--success);">🎉 全对满分！本学期考点稳拿！</b>' : '严格仅抽本学期模块，零超纲！')}
+          </div>
+        </div>
+      </div>
+      ${renderQuestionCardsHTML(mock6, true)}
+      <div class="card">
+        <div class="step-footer-bar" style="margin-top:0;padding-top:0;border-top:none;">
+          <button class="btn btn-outline" onclick="setLearnStep(1)">← 回看公式速览</button>
+          <button class="btn btn-primary btn-lg" onclick="setLearnStep(3)">去清零本学期错题并打卡 →</button>
+        </div>
+      </div>
+    `;
+  } else {
+    const isDone = !!(planState && planState.completedDays[day.dayNum]);
+    const scopedPending = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid] && scopeSet.has(QUESTION_MAP[w.qid].topic));
+    stage.innerHTML = `
+      <div class="card">
+        <span class="pill pill-green">期末模拟 Step 3 / 3 · 本学期未攻克错题终极清零</span>
+        <h3 style="font-size:18px;margin:8px 0 10px;">📓 本学期待清错题（${scopedPending.length} 题 · 严格不超纲）</h3>
+        ${scopedPending.length
+          ? scopedPending.map(w => renderWrongCardHTML(w)).join('')
+          : '<div class="insight-banner success" style="margin-top:0;">🏆 太强了！本学期范围内的错题已全部清零，考前信心满满！</div>'}
+        <div class="step-footer-bar">
+          <button class="btn btn-outline" onclick="setLearnStep(2)">← 返回 6 题仿真模拟</button>
+          <button class="btn btn-success btn-lg" onclick="completeCurrentDay(${day.dayNum})">${isDone ? `✅ Day ${day.dayNum} 已打卡（查看成就）` : `✅ 完成期末模拟并打卡 Day ${day.dayNum}`}</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function completeCurrentDay(dayNum) {
+  if (!planState || !window.StudyPlanner) return;
+  window.StudyPlanner.markDayDone(planState, dayNum, true);
+  app.sessionMinutes += 15;
+  saveAppState();
+  const prog = window.StudyPlanner.getProgress(planState);
+  document.getElementById('ciTitle').textContent = `Day ${dayNum} 打卡成功！`;
+  document.getElementById('ciSub').textContent = `已完成 ${prog.completedCount}/${prog.totalDays} 天（${prog.percent}%）· 🔥 连续打卡 ${prog.streakDays} 天`;
+  const nextD = planState.plan.days.find(d => d.dayNum > dayNum && !planState.completedDays[d.dayNum]);
+  document.getElementById('ciBody').innerHTML = `
+    <div style="font-size:13px;font-weight:800;margin-bottom:6px;">📈 当前计划进度：${prog.percent}%</div>
+    <div class="progress-bar" style="margin-bottom:12px;"><div class="progress-fill" style="width:${prog.percent}%;background:var(--success);"></div></div>
+    ${nextD
+      ? `<div style="font-size:12px;color:var(--ink-2);"><b>📅 明日预告（Day ${nextD.dayNum}）：</b>${nextD.title}<br/><span style="color:var(--ink-3);">${nextD.subtitle}（约 ${nextD.estMinutes} 分钟）</span></div>`
+      : `<div style="font-size:13px;color:var(--success);font-weight:800;">🏆 恭喜你完成了整个学习计划的全部天数！可以在首页开启一轮 5 天考前复习巩固冲刺！</div>`}
+  `;
+  const nextBtn = document.getElementById('ciNextBtn');
+  if (nextD) {
+    nextBtn.style.display = 'inline-flex';
+    nextBtn.dataset.nextDay = nextD.dayNum;
+    nextBtn.textContent = `继续提前学 Day ${nextD.dayNum} →`;
+  } else {
+    nextBtn.style.display = 'none';
+  }
+  document.getElementById('checkinModal').classList.add('open');
+  renderPlanHome();
+}
+
+function startNextPlanDay() {
+  const nextD = parseInt(document.getElementById('ciNextBtn').dataset.nextDay, 10);
+  closeModal('checkinModal');
+  if (nextD) startPlanDay(nextD);
+  else switchView('plan');
+}
+
+// ==================== 6. 视频播放器控制 ====================
+function formatSec(s) {
+  const m = Math.floor(s / 60), sec = Math.floor(s % 60);
+  return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+}
+
+function updateVideoUI() {
+  const lesson = LESSONS[app.activeModuleId];
+  if (!lesson || !document.getElementById('videoStageBadge')) return;
+  const chs = lesson.chapters || [];
+  let idx = 0;
+  for (let i = 0; i < chs.length; i++) if (videoTime >= chs[i].start) idx = i;
+  const ch = chs[idx] || { badge: 'AI微课', visualTitle: lesson.title, highlight: '', script: lesson.hook };
+  document.getElementById('videoStageBadge').textContent = ch.badge || 'AI 微课';
+  document.getElementById('videoVisualTitle').textContent = ch.visualTitle || lesson.title;
+  document.getElementById('videoVisualDesc').textContent = ch.highlight || '';
+  document.getElementById('videoSubtitle').textContent = '“' + (ch.script || '') + '”';
+  const dur = lesson.durationSec || 240;
+  document.getElementById('videoTimeLabel').textContent = formatSec(videoTime) + ' / ' + formatSec(dur);
+  document.getElementById('timelineFill').style.width = Math.min(100, (videoTime / dur) * 100) + '%';
+  document.getElementById('playBtn').textContent = videoPlaying ? '⏸' : '▶';
+  document.getElementById('videoChapters').innerHTML = chs.map((c, i) => `
+    <button class="chapter-pill ${i === idx ? 'active' : ''}" onclick="jumpVideoTo(${c.start})">${c.label}</button>
+  `).join('');
+}
+
+function jumpVideoTo(sec) { videoTime = sec; updateVideoUI(); }
+function toggleVideoPlay() {
+  videoPlaying = !videoPlaying;
+  if (videoPlaying) {
+    const dur = (LESSONS[app.activeModuleId] && LESSONS[app.activeModuleId].durationSec) || 240;
+    videoTimer = setInterval(() => {
+      videoTime += videoSpeed;
+      if (videoTime >= dur) { videoTime = 0; stopVideo(); }
+      updateVideoUI();
+    }, 1000);
+  } else stopVideo();
+  updateVideoUI();
+}
+function stopVideo() { videoPlaying = false; if (videoTimer) clearInterval(videoTimer); videoTimer = null; }
+function seekVideoBar(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  const dur = (LESSONS[app.activeModuleId] && LESSONS[app.activeModuleId].durationSec) || 240;
+  videoTime = Math.floor(ratio * dur);
+  updateVideoUI();
+}
+function cycleVideoSpeed() {
+  const sp = [1.0, 1.25, 1.5];
+  videoSpeed = sp[(sp.indexOf(videoSpeed) + 1) % sp.length];
+  const btn = document.getElementById('speedBtn');
+  if (btn) btn.textContent = videoSpeed.toFixed(2).replace(/\.00$/, '.0') + '× 倍速';
+}
+
+function toggleAtomMastered(modId, idx) {
+  const k = modId + '_' + idx;
+  app.masteredAtoms[k] = !app.masteredAtoms[k];
+  saveAppState();
+  if (app.view === 'learn') renderLearnView();
+  renderPlanHome();
+  showToast(app.masteredAtoms[k] ? '✅ 已标记该知识点为「已掌握」' : '已取消掌握标记');
+}
+
+// ==================== 7. 题目渲染、作答、错题本与题库视图 ====================
+function renderQuestionCardsHTML(list, inlineLearn) {
+  const keys = ['A', 'B', 'C', 'D'];
+  return list.map((q, idx) => {
+    const mod = MODULE_MAP[q.topic] || { code: q.topic.toUpperCase(), title: '' };
+    const att = app.attempts[q.id];
+    const lvClass = q.level === 'L1' ? 'pill-green' : (q.level === 'L2' ? 'pill-warn' : 'pill-red');
+    const lvText = q.level === 'L1' ? 'L1 基础' : (q.level === 'L2' ? 'L2 变式' : 'L3 广东中考真题');
+    return `
+      <div class="card quiz-card">
+        <div class="quiz-meta">
+          <span class="pill ${lvClass}">${lvText}</span>
+          <span class="pill pill-blue">${mod.code} ${mod.title}</span>
+          <span class="pill pill-gray">${q.regionTag || '省卷通用'}</span>
+          ${att ? (att.correct ? '<span class="pill pill-green">✅ 已答对</span>' : '<span class="pill pill-red">📓 已进错题本</span>') : ''}
+        </div>
+        <div class="quiz-stem">${idx + 1}. ${q.stem}</div>
+        <div class="options-grid">
+          ${q.options.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (att) {
+              if (oi === q.answer) cls += ' correct';
+              else if (oi === att.chosen && !att.correct) cls += ' wrong';
+            }
+            return `<button class="${cls}" onclick="answerQuestion('${q.id}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${opt}</span></button>`;
+          }).join('')}
+        </div>
+        ${att ? `
+          <div class="analysis-box ${att.correct ? 'ok' : 'err'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <strong>${att.correct ? '✅ 解答正确！' : '❌ 答错了（正确答案：' + keys[q.answer] + '）'}</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-outline btn-sm" onclick="jumpToVideoFromQuiz('${q.topic}', ${q.videoJumpSec || 0})">🎬 直达微课 ${formatSec(q.videoJumpSec || 0)}</button>
+                ${!att.correct && !inlineLearn ? `<button class="btn btn-primary btn-sm" onclick="setBankTab('wrong')">去错题本举一反三 →</button>` : ''}
+              </div>
+            </div>
+            <div><b>考点分步解析：</b>${q.analysis}</div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function renderWrongCardHTML(wb) {
+  const q = QUESTION_MAP[wb.qid];
+  if (!q) return '';
+  const mod = MODULE_MAP[q.topic] || { code: q.topic.toUpperCase(), title: '' };
+  const keys = ['A', 'B', 'C', 'D'];
+  const vOpen = openVariantId === wb.qid;
+  const vAtt = variantChoice[wb.qid];
+  return `
+    <div class="card wrong-item ${wb.mastered ? 'mastered' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="pill ${wb.mastered ? 'pill-green' : 'pill-red'}">${wb.mastered ? '✅ 已攻克' : '🔥 待巩固'}</span>
+          <span class="pill pill-blue">${mod.code} ${mod.title}</span>
+          <span style="font-size:11px;color:var(--ink-3);">${wb.addedAt}</span>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="jumpToVideoFromQuiz('${q.topic}', ${q.videoJumpSec || 0})">🎬 看原微课</button>
+          <button class="btn btn-primary btn-sm" onclick="toggleVariantPractice('${wb.qid}')">${vOpen ? '收起变式题' : '🔁 举一反三再练一题'}</button>
+          <button class="btn ${wb.mastered ? 'btn-outline' : 'btn-success'} btn-sm" onclick="toggleMasterWrong('${wb.qid}')">${wb.mastered ? '撤销攻克' : '✓ 标记已攻克'}</button>
+        </div>
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">原错题：${q.stem}</div>
+      <div style="font-size:12px;color:var(--ink-2);background:var(--surface-soft);padding:9px 11px;border-radius:8px;">
+        <b>正确答案（${keys[q.answer]}）：</b>${q.options[q.answer]}<br/>
+        <b>考点解析：</b>${q.analysis}
+      </div>
+      <div class="tag-row">
+        <span style="font-size:12px;font-weight:700;color:var(--ink-3);">4维错因归因：</span>
+        ${ERROR_REASONS.map(r => `<button class="reason-tag ${wb.reason === r ? 'active' : ''}" onclick="setWrongReason('${wb.qid}', '${r}')">${r}</button>`).join('')}
+      </div>
+      ${vOpen && q.variant ? `
+        <div class="variant-panel">
+          <div style="font-size:13px;font-weight:800;color:var(--purple);margin-bottom:8px;">【举一反三同类变式】${q.variant.stem}</div>
+          <div class="options-grid">
+            ${q.variant.options.map((opt, oi) => {
+              let cls = 'opt-btn';
+              if (vAtt) {
+                if (oi === q.variant.answer) cls += ' correct';
+                else if (oi === vAtt.chosen && !vAtt.correct) cls += ' wrong';
+              }
+              return `<button class="${cls}" onclick="answerVariant('${wb.qid}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${opt}</span></button>`;
+            }).join('')}
+          </div>
+          ${vAtt ? `<div class="analysis-box ${vAtt.correct ? 'ok' : 'err'}" style="margin-top:10px;"><b>${vAtt.correct ? '🎉 变式通关！同类母题已掌握' : '❌ 仍有偏差（正确答案：' + keys[q.variant.answer] + '）'}</b><br/>${q.variant.analysis}</div>` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+function answerQuestion(qid, optIdx) {
+  const q = QUESTION_MAP[qid];
+  if (!q) return;
+  const ok = optIdx === q.answer;
+  app.attempts[qid] = { chosen: optIdx, correct: ok };
+  app.sessionMinutes += 2;
+  if (!ok) {
+    if (!app.wrongBook[qid]) {
+      app.wrongBook[qid] = { qid, reason: ERROR_REASONS.includes(q.defaultReason) ? q.defaultReason : '概念混淆', mastered: false, variantDone: false, addedAt: '刚刚收录 · 艾宾浩斯 Day 1 待复练' };
+    } else {
+      app.wrongBook[qid].mastered = false;
+      app.wrongBook[qid].addedAt = '再次答错 · 已置顶待复练';
+    }
+    showToast('已自动收录至「错题本」，稍后复盘可做举一反三变式题！');
+  } else {
+    showToast('✅ 回答正确！掌握度已提升');
+  }
+  saveAppState();
+  renderPlanHome();
+  if (app.view === 'learn') renderLearnView();
+  if (app.view === 'bank') renderBankView();
+}
+
+function jumpToVideoFromQuiz(modId, sec) {
+  app.activeDayNum = null;
+  app.activeModuleId = modId;
+  app.activeStep = 1;
+  videoTime = sec || 0;
+  stopVideo();
+  saveAppState();
+  switchView('learn');
+  showToast('已定位至微课讲解 ' + formatSec(videoTime));
+}
+
+function setWrongReason(qid, r) {
+  if (app.wrongBook[qid]) { app.wrongBook[qid].reason = r; saveAppState(); refreshWrongPanels(); showToast('已更新错因：' + r); }
+}
+function toggleVariantPractice(qid) { openVariantId = (openVariantId === qid) ? null : qid; refreshWrongPanels(); }
+function answerVariant(qid, oi) {
+  const q = QUESTION_MAP[qid]; if (!q || !q.variant) return;
+  const ok = oi === q.variant.answer;
+  variantChoice[qid] = { chosen: oi, correct: ok };
+  if (ok && app.wrongBook[qid]) { app.wrongBook[qid].variantDone = true; saveAppState(); showToast('🎉 变式题答对！点击「标记已攻克」清零错题'); }
+  else showToast('变式题答错了，对照解析再练一次！');
+  refreshWrongPanels();
+}
+function toggleMasterWrong(qid) {
+  const item = app.wrongBook[qid]; if (!item) return;
+  item.mastered = !item.mastered;
+  item.addedAt = item.mastered ? '刚刚 · 已通过举一反三攻克' : '重新移回待复练';
+  saveAppState();
+  renderPlanHome();
+  refreshWrongPanels();
+  showToast(item.mastered ? '🏆 已标记「已攻克」，家长周报已同步！' : '已移回待复练队列');
+}
+
+function refreshWrongPanels() {
+  if (app.view === 'bank') renderBankView();
+  if (app.view === 'learn') renderLearnView();
+}
+
+function setBankTab(t) {
+  app.bankTab = t;
+  saveAppState();
+  renderBankView();
+}
+function setQuizTopic(t) { app.quizTopic = t; saveAppState(); renderBankView(); }
+function setQuizLevel(l) { app.quizLevel = l; saveAppState(); renderBankView(); }
+
+function renderBankView() {
+  document.querySelectorAll('[data-bt]').forEach(b => b.classList.toggle('active', b.dataset.bt === app.bankTab));
+  document.getElementById('bankWrongPane').style.display = app.bankTab === 'wrong' ? 'block' : 'none';
+  document.getElementById('bankAllPane').style.display = app.bankTab === 'allq' ? 'block' : 'none';
+
+  // Wrong book list
+  const items = Object.values(app.wrongBook).filter(w => QUESTION_MAP[w.qid]).sort((a, b) => Number(a.mastered) - Number(b.mastered));
+  document.getElementById('wrongBookList').innerHTML = items.length
+    ? items.map(w => renderWrongCardHTML(w)).join('')
+    : `<div class="card" style="text-align:center;padding:34px;">🎉 当前暂无未清错题！回到「今日计划」继续按天通关吧。</div>`;
+
+  // Full 120 bank
+  const sel = document.getElementById('quizModuleSelect');
+  sel.innerHTML = `<option value="all">全部 15 模块（${QUESTIONS.length} 主体题）</option>` +
+    MODULES.map(m => `<option value="${m.id}">${m.code} ${m.title}（4题）</option>`).join('');
+  sel.value = app.quizTopic;
+  document.querySelectorAll('[data-qlevel]').forEach(b => b.classList.toggle('active', b.dataset.qlevel === app.quizLevel));
+
+  const attList = Object.values(app.attempts);
+  const okCnt = attList.filter(a => a.correct).length;
+  document.getElementById('quizScoreSummary').textContent = `已答 ${attList.length}/${QUESTIONS.length} 题 · 正确率 ${attList.length ? Math.round(okCnt / attList.length * 100) + '%' : '--'}`;
+
+  const filtered = QUESTIONS.filter(q => (app.quizTopic === 'all' || q.topic === app.quizTopic) && (app.quizLevel === 'all' || q.level === app.quizLevel));
+  document.getElementById('quizList').innerHTML = renderQuestionCardsHTML(filtered, false);
+}
+
+// ==================== 8. VIEW 4: 家长周报（含计划执行与达成预测） ====================
+function renderParentReport() {
+  const ed = EDITIONS[app.edition], reg = REGIONS[app.region];
+  const prog = window.StudyPlanner.getProgress(planState);
+  const plan = planState.plan;
+
+  const scopeIds = getPlanScopeModuleIds();
+  const scopedAtoms = getScopedAtomsStats(scopeIds);
+  const examStatTxt = plan.stats.examDaysCount ? ` + ${plan.stats.examDaysCount} 模拟考日` : '';
+  document.getElementById('parentStudentMeta').textContent = `初三 · ${ed.desc} · ${reg.name}（${reg.rule}）`;
+  document.getElementById('parentPlanCard').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <div>
+        <span class="pill pill-blue">📅 正在执行：${plan.scopeLabel || '自定义计划'}</span>
+        <strong style="font-size:15px;margin-left:6px;">${plan.name}</strong>
+      </div>
+      <span class="pill pill-green">🔥 已连续打卡 ${prog.streakDays} 天</span>
+    </div>
+    <div class="progress-wrap" style="margin-bottom:6px;">
+      <div class="progress-bar"><div class="progress-fill" style="width:${prog.percent}%;background:var(--success);"></div></div>
+      <div class="progress-text" style="color:var(--success);">${prog.percent}%</div>
+    </div>
+    <div style="font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:14px;">
+      <span>已完成：<b>${prog.completedCount} / ${prog.totalDays} 天</b></span>
+      <span>本计划知识点：<b>${scopedAtoms.done} / ${scopedAtoms.total}</b></span>
+      <span>预计达成：<b>${prog.expectedFinishLabel}</b></span>
+      <span>排期结构：<b>${plan.stats.studyDaysCount} 学习 + ${plan.stats.reviewDaysCount} 复习${examStatTxt}</b></span>
+    </div>
+  `;
+
+  const hrs = Math.floor(app.sessionMinutes / 60), mins = app.sessionMinutes % 60;
+  document.getElementById('prStudyTime').textContent = `${hrs}h ${mins}m`;
+  const attList = Object.values(app.attempts);
+  const okCnt = attList.filter(a => a.correct).length;
+  document.getElementById('prAccuracy').textContent = (attList.length ? Math.round(okCnt / attList.length * 100) : 75) + '%';
+  const wbAll = Object.values(app.wrongBook).filter(w => QUESTION_MAP[w.qid]);
+  const conq = wbAll.filter(w => w.mastered).length, pend = wbAll.filter(w => !w.mastered).length;
+  document.getElementById('prConquered').textContent = conq + ' 题';
+  document.getElementById('prPending').textContent = pend + ' 题';
+
+  document.getElementById('parentMasteryGroups').innerHTML = GRADE_META.map(g => {
+    const mods = MODULES.filter(m => m.grade === g.key);
+    return `
+      <div class="report-grade-box">
+        <div style="font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px;">${g.title}</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          ${mods.map(m => {
+            const sc = getModuleMastery(m);
+            const col = sc >= 80 ? '#10b981' : (sc >= 60 ? '#f59e0b' : '#ef4444');
+            return `<div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:3px;"><span>${m.code} ${m.title}</span><span style="color:${col};">${sc}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${sc}%;background:${col};"></div></div></div>`;
+          }).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const sortedMods = [...MODULES].sort((a, b) => getModuleMastery(a) - getModuleMastery(b)).slice(0, 3);
+  const rc = {};
+  wbAll.filter(w => !w.mastered).forEach(w => { rc[w.reason] = (rc[w.reason] || 0) + 1; });
+  const rBadges = Object.keys(rc).length ? Object.entries(rc).map(([k, v]) => `<span class="pill pill-warn">${k}（${v}题）</span>`).join(' ') : '<span class="pill pill-green">本周错题已全部清零！</span>';
+
+  document.getElementById('parentWeakSummary').innerHTML = `
+    <div style="margin-bottom:8px;"><b>优先攻坚薄弱模块（Top 3）：</b> ${sortedMods.map(m => `<span class="pill pill-red">${m.code} ${m.title} (${getModuleMastery(m)}%)</span>`).join(' ')}</div>
+    <div><b>待清错题 4 维错因分布：</b> ${rBadges}</div>
+  `;
+
+  document.getElementById('parentExamAdvice').innerHTML = `
+    <b>📍 针对【${reg.name}】下周计划执行建议：</b><br/>
+    1. <b>计划节奏：</b>孩子已坚持打卡 <b>${prog.streakDays} 天</b>，继续按「${plan.name}」每天 15–20 分钟稳步推进，预计 <b>${prog.expectedFinishLabel}</b> 全部通关。<br/>
+    2. <b>考情聚焦：</b>${reg.expNote}。<br/>
+    3. <b>薄弱攻坚：</b>下次遇到「🔁 复习巩固日」时，重点把剩余 ${pend} 道错题点开「举一反三」做完，即可彻底吃透薄弱模块 <b>${sortedMods[0] ? sortedMods[0].code + ' ' + sortedMods[0].title : 'M8 浮力'}</b>。
+  `;
+}
+
+function openPosterModal() {
+  const prog = window.StudyPlanner.getProgress(planState);
+  const avg = MODULES.length ? Math.round(MODULES.reduce((s, m) => s + getModuleMastery(m), 0) / MODULES.length) : 0;
+  document.getElementById('posterRegionBadge').textContent = `${REGIONS[app.region].name} · ${EDITIONS[app.edition].name}`;
+  document.getElementById('posterPlanLine').textContent = `执行计划：${planState.plan.name}（已完成 ${prog.completedCount}/${prog.totalDays} 天）`;
+  document.getElementById('posterPlanPct').textContent = prog.percent + '%';
+  document.getElementById('posterStreak').textContent = prog.streakDays + ' 天';
+  document.getElementById('posterMastery').textContent = avg + '%';
+  document.getElementById('posterModal').classList.add('open');
+}
+
+function downloadPosterPNG() {
+  const prog = window.StudyPlanner.getProgress(planState);
+  const avg = MODULES.length ? Math.round(MODULES.reduce((s, m) => s + getModuleMastery(m), 0) / MODULES.length) : 0;
+  const c = document.createElement('canvas'); c.width = 720; c.height = 960;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 720, 960);
+  grad.addColorStop(0, '#0f172a'); grad.addColorStop(0.55, '#1d4ed8'); grad.addColorStop(1, '#0891b2');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, 720, 960);
+
+  ctx.fillStyle = '#bae6fd'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('粤理通 · 广东初中物理学习计划战报', 48, 86);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 40px sans-serif'; ctx.fillText('🏆 陈同学坚持按计划攻克物理！', 48, 150);
+  ctx.fillStyle = 'rgba(255,255,255,0.86)'; ctx.font = '21px sans-serif';
+  ctx.fillText(`${planState.plan.name} · ${REGIONS[app.region].name} · ${EDITIONS[app.edition].name}`, 48, 196);
+
+  ctx.fillStyle = '#fff'; ctx.fillRect(48, 240, 624, 560);
+  [
+    { v: prog.percent + '%', l: `已完成 ${prog.completedCount}/${prog.totalDays} 天`, color: '#2563eb' },
+    { v: prog.streakDays + ' 天', l: '连续打卡', color: '#059669' },
+    { v: avg + '%', l: '15模块掌握度', color: '#7c3aed' }
+  ].forEach((s, i) => {
+    const bx = 76 + i * 196;
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(bx, 276, 176, 128);
+    ctx.fillStyle = s.color; ctx.font = 'bold 38px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.v, bx + 88, 340);
+    ctx.fillStyle = '#64748b'; ctx.font = '19px sans-serif'; ctx.fillText(s.l, bx + 88, 382);
+  });
+
+  ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = 'bold 26px sans-serif'; ctx.fillText('本周按计划达成亮点：', 76, 464);
+  ctx.fillStyle = '#334155'; ctx.font = '22px sans-serif';
+  ctx.fillText('• 每日 15–20 分钟四步沉浸学习（微课→实验→4题→打卡）', 76, 512);
+  ctx.fillText('• 按周期自动穿插「复习巩固日」，及时清零错题本', 76, 554);
+  ctx.fillText('• 预计达成时间：' + prog.expectedFinishLabel, 76, 596);
+
+  ctx.fillStyle = '#eff6ff'; ctx.fillRect(76, 650, 568, 114);
+  ctx.fillStyle = '#1d4ed8'; ctx.font = 'bold 24px sans-serif'; ctx.fillText('粤理通 · 广东初中物理 AI 互动学堂', 102, 700);
+  ctx.fillStyle = '#475569'; ctx.font = '20px sans-serif'; ctx.fillText('399元畅学初二+初三24个月 · 每周日晚20:00收周报', 102, 738);
+
+  const link = document.createElement('a');
+  link.download = '粤理通-陈同学学习计划战报.png';
+  link.href = c.toDataURL('image/png');
+  link.click();
+  showToast('战报卡片 PNG 已生成下载！');
+}
+
+// ==================== 9. 全局渲染与启动 ====================
+function renderAll() {
+  document.querySelectorAll('[data-edition]').forEach(b => b.classList.toggle('active', b.dataset.edition === app.edition));
+  document.querySelectorAll('[data-region]').forEach(b => b.classList.toggle('active', b.dataset.region === app.region));
+  renderPlanHome();
+  if (app.view === 'learn') renderLearnView();
+  if (app.view === 'bank') renderBankView();
+  if (app.view === 'parent') renderParentReport();
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  switchView(app.view || 'plan');
+});
+</script>
+</body>
+</html>
