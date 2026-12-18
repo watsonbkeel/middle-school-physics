@@ -1,92 +1,192 @@
 /* ============================================================================
- * 粤理通 · 分学段智能自学与期末冲刺计划引擎 (StudyPlanner v2)
- * 零外部依赖 | 支持八上/八下/九上/九年级/全册分学段场景 + 严格不超纲隔离 + 期末模拟日
+ * 粤理通 · 分学段智能自学与期末冲刺计划引擎 (StudyPlanner v2.1)
+ * 零外部依赖 | 支持人教版/沪粤版分教材学期映射 + 按学段聚焦编排 + 期末模拟日
  * ============================================================================ */
 (function () {
   'use strict';
 
   const PLAN_STORAGE_KEY = 'gd_physics_study_plan_v2';
-  const G9A_IDS = ['m10', 'm11', 'm12', 'm13'];
 
-  const SCOPE_LABELS = {
-    g8a: '八上期末（M1–M5）',
-    g8b: '八下期末（M6–M9）',
-    g9a: '九上期末（M10–M13）',
-    g9:  '九年级全册（M10–M14）',
-    exp: '广东中考21实验（M15）',
-    all: '初中全册（M1–M15）',
-    custom: '自选专题'
+  const EDITION_NAMES = {
+    renjiao: '人教版',
+    huyue: '沪粤版'
   };
 
-  const STAGE_META = [
-    { key: 'g8a', label: '八年级上册', desc: '严格限定 M1–M5（声/光/热/密度），八上期末零超纲' },
-    { key: 'g8b', label: '八年级下册', desc: '严格限定 M6–M9（力/压强/浮力/功与机械），八下期末零超纲' },
-    { key: 'g9',  label: '九年级', desc: '支持九上电热 M10–M13 期末冲刺与九年级全册 M10–M14' },
-    { key: 'all', label: '全册 / 中考总复习', desc: '覆盖初中全册 M1–M15 及广东中考高频压轴专题' }
+  const ALL_MODULE_IDS = [
+    'm1', 'm2', 'm3', 'm4', 'm5',
+    'm6', 'm7', 'm8', 'm9',
+    'm10', 'm11', 'm12', 'm13', 'm14',
+    'm15'
   ];
 
-  const PRESETS = [
-    // ---- 八年级上册 (M1–M5) ----
+  // 按教材版本（人教版 vs 沪粤版）精准映射各学期模块范围
+  const EDITION_SCOPES = {
+    renjiao: {
+      g8a: ['m1', 'm2', 'm3', 'm4', 'm5'],
+      g8b: ['m6', 'm7', 'm8', 'm9'],
+      g9a: ['m10', 'm11', 'm12', 'm13'],
+      g9:  ['m10', 'm11', 'm12', 'm13', 'm14'],
+      exp: ['m15'],
+      all: ALL_MODULE_IDS.slice()
+    },
+    huyue: {
+      g8a: ['m1', 'm2', 'm3', 'm4', 'm5'],
+      g8b: ['m6', 'm7', 'm8'],
+      g9a: ['m9', 'm10', 'm11', 'm12'],
+      g9:  ['m9', 'm10', 'm11', 'm12', 'm13', 'm14'],
+      exp: ['m15'],
+      all: ALL_MODULE_IDS.slice()
+    }
+  };
+
+  const SCOPE_LABELS_BY_EDITION = {
+    renjiao: {
+      g8a: '八上期末（人教版 M1–M5）',
+      g8b: '八下期末（人教版 M6–M9）',
+      g9a: '九上期末（人教版 M10–M13）',
+      g9:  '九年级全册（人教版 M10–M14）',
+      exp: '广东中考21实验（M15）',
+      all: '初中全册（M1–M15）',
+      custom: '自选专题'
+    },
+    huyue: {
+      g8a: '八上期末（沪粤版 M1–M5）',
+      g8b: '八下期末（沪粤版 M6–M8）',
+      g9a: '九上期末（沪粤版 M9–M12）',
+      g9:  '九年级全册（沪粤版 M9–M14）',
+      exp: '广东中考21实验（M15）',
+      all: '初中全册（M1–M15）',
+      custom: '自选专题'
+    }
+  };
+
+  function normalizeEdition(edition) {
+    return edition === 'huyue' ? 'huyue' : 'renjiao';
+  }
+
+  function getModulesForScope(scope, edition) {
+    const ed = normalizeEdition(edition);
+    const map = EDITION_SCOPES[ed] || EDITION_SCOPES.renjiao;
+    if (scope === 'custom') return [];
+    const list = map[scope];
+    return Array.isArray(list) ? list.slice() : ALL_MODULE_IDS.slice();
+  }
+
+  function getScopeLabel(scope, edition) {
+    const ed = normalizeEdition(edition);
+    const labels = SCOPE_LABELS_BY_EDITION[ed] || SCOPE_LABELS_BY_EDITION.renjiao;
+    return labels[scope] || '';
+  }
+
+  function getScopeNote(scope, edition) {
+    const ed = normalizeEdition(edition);
+    const edName = EDITION_NAMES[ed];
+    if (ed === 'huyue') {
+      if (scope === 'g8a') {
+        return '按当前所选教材（沪粤版）八上学期范围聚焦编排（注：M1 机械运动部分延伸至八下，跨章细节以学校进度为准）';
+      }
+      if (scope === 'g8b') {
+        return '按当前所选教材（沪粤版）八下核心力学范围聚焦编排（M6–M8，不含九上 M9 功与机械能；另可按校进度参考 M10 分子动理论基础，跨章细节以学校进度为准）';
+      }
+      if (scope === 'g9a') {
+        return '按当前所选教材（沪粤版）九上学期范围聚焦编排（M9–M12：功与机械能/内能热机/电路/欧姆定律，不含九下第18章家庭电路，跨章细节以学校进度为准）';
+      }
+      if (scope === 'g9') {
+        return '按当前所选教材（沪粤版）九年级全册范围聚焦编排（M9–M14 含九上+九下全册，跨章细节以学校进度为准）';
+      }
+    }
+    return `按当前所选教材（${edName}）学期范围聚焦编排（跨章细节以学校进度为准）`;
+  }
+
+  function getStages(edition) {
+    const ed = normalizeEdition(edition);
+    if (ed === 'huyue') {
+      return [
+        { key: 'g8a', label: '八年级上册', desc: '按沪粤版八上学期聚焦 M1–M5（注：M1机械运动部分延伸至八下，跨章细节以学校进度为准）' },
+        { key: 'g8b', label: '八年级下册', desc: '按沪粤版八下核心力学聚焦 M6–M8（力/压强/浮力，不含九上 M9；另可按校进度参考 M10 分子动理论基础）' },
+        { key: 'g9',  label: '九年级', desc: '按沪粤版支持九上 M9–M12（功与机械能/内能/电路/欧姆定律，不含九下家庭电路）与九年级全册 M9–M14' },
+        { key: 'all', label: '全册 / 中考总复习', desc: '覆盖初中全册 M1–M15 及广东中考高频压轴专题' }
+      ];
+    }
+    return [
+      { key: 'g8a', label: '八年级上册', desc: '按人教版八上学期聚焦 M1–M5（声/光/热/密度），跨章细节以学校进度为准' },
+      { key: 'g8b', label: '八年级下册', desc: '按人教版八下学期聚焦 M6–M9（力/压强/浮力/功与机械），跨章细节以学校进度为准' },
+      { key: 'g9',  label: '九年级', desc: '按人教版支持九上电热 M10–M13 期末冲刺与九年级全册 M10–M14（跨章细节以学校进度为准）' },
+      { key: 'all', label: '全册 / 中考总复习', desc: '覆盖初中全册 M1–M15 及广东中考高频压轴专题' }
+    ];
+  }
+
+  const BASE_PRESETS = [
+    // ---- 八年级上册 ----
     {
       id: 'g8a_final7', stage: 'g8a', badge: '🔥 期末热选',
       name: '八上期末 7 天冲刺复习',
-      desc: '严限 M1–M5：Day 1–5 逐模块快刷核心考点与实验，Day 6 八上错题清零，Day 7 八上期末综合模拟',
+      desc: '按当前教材八上范围（M1–M5）：Day 1–5 逐模块快刷核心考点与实验，Day 6 错题清零，Day 7 期末综合模拟',
+      huyueDesc: '按沪粤版八上范围（M1–M5，注M1部分延伸至八下）：Day 1–5 逐模块快刷核心考点，Day 6 错题清零，Day 7 期末综合模拟',
       mode: 'review_only', scope: 'g8a', moduleIds: [], totalDays: 7, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g8a_final3', stage: 'g8a', badge: '⚡ 考前急救',
       name: '八上期末 3 天考前急救',
-      desc: '严限 M1–M5：Day 1 运动/声/物态易错，Day 2 光学透镜+密度重难点，Day 3 期末综合模拟与错题清零',
+      desc: '按当前教材八上范围（M1–M5）：Day 1 运动/声/物态易错，Day 2 光学透镜+密度重难点，Day 3 期末综合模拟与错题清零',
+      huyueDesc: '按沪粤版八上范围（M1–M5）：Day 1 运动/声/物态易错，Day 2 光学透镜+密度重难点，Day 3 期末综合模拟与错题清零',
       mode: 'review_only', scope: 'g8a', moduleIds: [], totalDays: 3, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g8a_sys21', stage: 'g8a', badge: '同步扎实',
       name: '八上 21 天同步系统学习',
-      desc: '严限 M1–M5 从头扎实学，核心大模块拆分推进，每学 3 天插 1 天八上复习巩固日',
+      desc: '按当前教材八上范围（M1–M5）从头扎实学，核心大模块拆分推进，每学 3 天插 1 天复习巩固日',
+      huyueDesc: '按沪粤版八上范围（M1–M5，跨章以学校进度为准）从头扎实学，每学 3 天插 1 天复习巩固日',
       mode: 'systematic', scope: 'g8a', moduleIds: [], totalDays: 21, reviewInterval: 3, includeFinalMock: false
     },
 
-    // ---- 八年级下册 (M6–M9) ----
+    // ---- 八年级下册 ----
     {
       id: 'g8b_final7', stage: 'g8b', badge: '🔥 期末热选',
       name: '八下期末 7 天力学冲刺',
-      desc: '严限 M6–M9：力学/压强/浮力/功与机械全覆盖 + 错题薄弱巩固 + Day 7 八下期末综合模拟',
+      desc: '按人教版八下（M6–M9）：力学/压强/浮力/功与机械全覆盖 + 错题薄弱巩固 + Day 7 八下期末综合模拟',
+      huyueDesc: '按沪粤版八下核心力学（M6–M8：力/压强/浮力，不含九上 M9）+ 错题攻坚 + Day 7 八下期末综合模拟（可按校进度参考 M10 基础）',
       mode: 'review_only', scope: 'g8b', moduleIds: [], totalDays: 7, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g8b_final3', stage: 'g8b', badge: '⚡ 压轴急救',
       name: '八下期末 3 天压轴急救',
-      desc: '严限 M6–M9：Day 1 受力+压强，Day 2 浮力+杠杆滑轮，Day 3 八下期末模拟与错题清零',
+      desc: '按人教版八下（M6–M9）：Day 1 受力+压强，Day 2 浮力+杠杆滑轮，Day 3 八下期末模拟与错题清零',
+      huyueDesc: '按沪粤版八下（M6–M8）：Day 1 受力与运动+压强，Day 2 浮力重难点，Day 3 八下期末模拟与错题清零',
       mode: 'review_only', scope: 'g8b', moduleIds: [], totalDays: 3, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g8b_sys21', stage: 'g8b', badge: '同步扎实',
       name: '八下 21 天力学系统通关',
-      desc: '严限 M6–M9 攻克初二力学分水岭，每学 3 天自动插入 1 天八下复习巩固日',
+      desc: '按人教版八下（M6–M9）攻克初二力学分水岭，每学 3 天自动插入 1 天八下复习巩固日',
+      huyueDesc: '按沪粤版八下核心力学（M6–M8）精耕力/压强/浮力，每学 3 天自动插入 1 天复习巩固日',
       mode: 'systematic', scope: 'g8b', moduleIds: [], totalDays: 21, reviewInterval: 3, includeFinalMock: false
     },
 
-    // ---- 九年级 (M10–M13 九上 / M10–M14 全册) ----
+    // ---- 九年级 ----
     {
       id: 'g9a_final7', stage: 'g9', badge: '🔥 九上期末',
-      name: '九上期末 7 天电热冲刺',
-      desc: '严限九上 M10–M13（内能热机/电路故障/欧姆定律/电功率）+ 错题攻坚 + Day 7 九上期末综合模拟',
+      name: '九上期末 7 天核心冲刺',
+      desc: '按人教版九上（M10–M13：内能热机/电路/欧姆定律/电功率与家庭电路）+ 错题攻坚 + Day 7 期末综合模拟',
+      huyueDesc: '按沪粤版九上（M9–M12：功与机械能/内能热机/电路/欧姆定律，不含九下家庭电路）+ 错题攻坚 + Day 7 期末综合模拟',
       mode: 'review_only', scope: 'g9a', moduleIds: [], totalDays: 7, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g9_final14', stage: 'g9', badge: '⚡ 全面冲刺',
-      name: '九年级 14 天电学电磁冲刺',
-      desc: '严限 M10–M14 全覆盖（含电与磁信息能源）+ 薄弱复练 + 末日综合模拟冲刺',
+      name: '九年级 14 天综合冲刺',
+      desc: '按人教版九年级全册（M10–M14 含电与磁信息能源）+ 薄弱复练 + 末日综合模拟冲刺',
+      huyueDesc: '按沪粤版九年级全册（M9–M14 含功与机械能/电热/家庭电路/电磁）+ 薄弱复练 + 末日综合模拟冲刺',
       mode: 'review_only', scope: 'g9', moduleIds: [], totalDays: 14, reviewInterval: 0, includeFinalMock: true
     },
     {
       id: 'g9_sys30', stage: 'g9', badge: '同步系统',
       name: '九年级 30 天同步系统通关',
-      desc: '严限 M10–M14 从头扎实推进，每学 5 天插入 1 天九年级复习巩固日',
+      desc: '按人教版九年级全册（M10–M14）从头扎实推进，每学 5 天插入 1 天九年级复习巩固日',
+      huyueDesc: '按沪粤版九年级全册（M9–M14）从头扎实推进，每学 5 天插入 1 天九年级复习巩固日',
       mode: 'systematic', scope: 'g9', moduleIds: [], totalDays: 30, reviewInterval: 5, includeFinalMock: false
     },
 
-    // ---- 全册 / 中考总复习 (保留原 4 套) ----
+    // ---- 全册 / 中考总复习 (4 套) ----
     {
       id: 'sys30', stage: 'all', badge: '推荐首选',
       name: '30天从头系统通关（推荐）',
@@ -96,13 +196,13 @@
     {
       id: 'sys50', stage: 'all', badge: '轻负荷',
       name: '50天学期稳扎稳打',
-      desc: '覆盖全册 M1–M15，大模块拆分概念实验与真题闯关，每 5 天插 1 天复习',
+      desc: '覆盖全册 M1–M15，大模块拆分概念实验与分层闯关，每 5 天插 1 天复习',
       mode: 'systematic', scope: 'all', moduleIds: [], totalDays: 50, reviewInterval: 5, includeFinalMock: false
     },
     {
       id: 'sprint14', stage: 'all', badge: '中考抢分',
       name: '14天广东中考高频重点冲刺',
-      desc: '聚焦光学/力学/压强浮力/电路/欧姆/电功率/21实验 9 大核心模块，每 3 天复习',
+      desc: '聚焦光学/力学/压强浮力/功与机械/电路/欧姆/电功率/21实验 9 大核心模块，每 3 天复习',
       mode: 'systematic', scope: 'custom', moduleIds: ['m4', 'm6', 'm7', 'm8', 'm9', 'm11', 'm12', 'm13', 'm15'],
       totalDays: 14, reviewInterval: 3, includeFinalMock: false
     },
@@ -113,6 +213,23 @@
       mode: 'review_only', scope: 'all', moduleIds: [], totalDays: 5, reviewInterval: 0, includeFinalMock: true
     }
   ];
+
+  function getPresets(edition) {
+    const ed = normalizeEdition(edition);
+    return BASE_PRESETS.map(p => ({
+      id: p.id,
+      stage: p.stage,
+      badge: p.badge,
+      name: p.name,
+      desc: (ed === 'huyue' && p.huyueDesc) ? p.huyueDesc : p.desc,
+      mode: p.mode,
+      scope: p.scope,
+      moduleIds: p.moduleIds ? p.moduleIds.slice() : [],
+      totalDays: p.totalDays,
+      reviewInterval: p.reviewInterval,
+      includeFinalMock: p.includeFinalMock
+    }));
+  }
 
   function getAllModules(ctx) {
     if (ctx && Array.isArray(ctx.modules) && ctx.modules.length) return ctx.modules;
@@ -128,31 +245,32 @@
     return Math.max(min, Math.min(max, n));
   }
 
-  function inferStage(scope, selectedMods) {
+  function inferStage(scope, selectedMods, edition) {
     if (scope === 'g8a') return 'g8a';
     if (scope === 'g8b') return 'g8b';
     if (scope === 'g9a' || scope === 'g9') return 'g9';
     if (scope === 'all' || scope === 'exp') return 'all';
     if (selectedMods && selectedMods.length) {
-      const grades = new Set(selectedMods.map(m => m.grade));
-      if (grades.size === 1) {
-        const g = [...grades][0];
-        if (g === 'g8a' || g === 'g8b' || g === 'g9') return g;
+      const ed = normalizeEdition(edition);
+      const ids = selectedMods.map(m => m.id);
+      for (const st of ['g8a', 'g8b', 'g9']) {
+        const set = new Set(getModulesForScope(st, ed));
+        if (ids.every(id => set.has(id))) return st;
       }
     }
     return 'all';
   }
 
-  function resolveSelectedModules(config, allModules) {
+  function resolveSelectedModules(config, allModules, edition) {
     if (!allModules.length) return [];
-    const scope = config.scope || 'all';
-    if (scope === 'g8a' || scope === 'g8b' || scope === 'g9' || scope === 'exp') {
-      const filtered = allModules.filter(m => m.grade === scope);
+    const scope = (config && config.scope) || 'all';
+    const ed = normalizeEdition((config && config.edition) || edition);
+    const modMap = Object.fromEntries(allModules.map(m => [m.id, m]));
+
+    if (scope === 'g8a' || scope === 'g8b' || scope === 'g9a' || scope === 'g9' || scope === 'exp') {
+      const targetIds = getModulesForScope(scope, ed);
+      const filtered = targetIds.map(id => modMap[id]).filter(Boolean);
       return filtered.length ? filtered : allModules.slice();
-    }
-    if (scope === 'g9a') {
-      const filtered = allModules.filter(m => G9A_IDS.includes(m.id));
-      return filtered.length ? filtered : allModules.filter(m => m.grade === 'g9');
     }
     if (scope === 'custom') {
       const rawIds = (Array.isArray(config.moduleIds) && config.moduleIds.length)
@@ -295,19 +413,22 @@
     };
   }
 
-  function buildReviewOnlyPlan(config, selected, allModules, ctx) {
+  function buildReviewOnlyPlan(config, selected, allModules, ctx, edition) {
     const totalDays = clampInt(config.totalDays, 1, 30, 7);
+    if (!selected.length) {
+      return { days: [], stats: { totalDays: 0, studyDaysCount: 0, reviewDaysCount: 0, examDaysCount: 0, moduleCount: 0, avgMinutesPerDay: 0 } };
+    }
     const includeFinalMock = (config.includeFinalMock !== false) && totalDays >= 2;
     const scopeIds = selected.map(m => m.id);
     const scopeSet = new Set(scopeIds);
-    const scopeLabel = SCOPE_LABELS[config.scope] || (selected.length <= 5 ? `${selected.map(m => m.code).join('/')}专题` : '自选专题');
+    const scopeLabel = getScopeLabel(config.scope, edition) || (selected.length <= 5 ? `${selected.map(m => m.code).join('/')}专题` : '自选专题');
 
     const wrongBook = (ctx && ctx.wrongBook) || {};
     const masteryMap = (ctx && ctx.masteryMap) || {};
     const questions = (ctx && ctx.questions) || (typeof window !== 'undefined' && window.GD_PHYSICS_DATA ? window.GD_PHYSICS_DATA.questions : []) || [];
     const qMap = Object.fromEntries(questions.map(q => [q.id, q]));
 
-    // STRICTLY count pending wrong questions ONLY within scopeSet
+    // 仅统计当前聚焦范围内的未攻克错题
     const wrongCountByMod = {};
     Object.values(wrongBook).forEach(wb => {
       if (!wb.mastered && qMap[wb.qid] && scopeSet.has(qMap[wb.qid].topic)) {
@@ -316,7 +437,6 @@
       }
     });
 
-    // Rank modules strictly inside `selected` by weakness (pending wrongs desc -> mastery asc -> hot desc)
     const rankedWeak = selected.slice().sort((a, b) => {
       const wa = wrongCountByMod[a.id] || 0, wb = wrongCountByMod[b.id] || 0;
       if (wa !== wb) return wb - wa;
@@ -332,7 +452,6 @@
     const days = [];
 
     if (reviewDaysCount >= M) {
-      // Phase 1 (Day 1..M): cover every single selected module cleanly in textbook order
       for (let i = 0; i < M; i++) {
         const m = selected[i];
         days.push({
@@ -346,7 +465,6 @@
           partIndex: 1, partTotal: 1, atomIndices: [], estMinutes: 18, recommendedStep: 1
         });
       }
-      // Phase 2 (Day M+1 .. reviewDaysCount): weak-spot & wrong-book reinforcement STRICTLY inside scope
       const extraDays = reviewDaysCount - M;
       for (let e = 0; e < extraDays; e++) {
         const take = Math.min(3, Math.max(1, rankedWeak.length));
@@ -368,7 +486,6 @@
         });
       }
     } else {
-      // reviewDaysCount < M (e.g. 3-day final sprint: Day 1 gets M1-M3, Day 2 gets M4-M5, Day 3 is Exam!)
       let startIdx = 0;
       for (let d = 0; d < reviewDaysCount; d++) {
         const take = Math.ceil((M - startIdx) / (reviewDaysCount - d));
@@ -389,13 +506,15 @@
       }
     }
 
-    // Final Day: 期末/阶段综合模拟考日 (strictly inside scopeIds!)
+    // 末日：期末 / 阶段综合模拟考日（按实际抽题数动态展示，不写死 6 题）
     if (includeFinalMock) {
+      const availQCount = questions.filter(q => scopeSet.has(q.topic)).length;
+      const mockCount = Math.min(6, availQCount > 0 ? availQCount : Math.max(1, selected.length * 4));
       days.push({
         dayNum: totalDays,
         type: 'exam',
         title: `📝 ${scopeLabel}综合模拟冲刺`,
-        subtitle: '本范围核心公式雷区一页速览 + 6题仿真模拟小测 + 剩余错题终极清零',
+        subtitle: `本范围核心公式雷区一页速览 + ${mockCount}题独立仿真小测（交卷后诊断） + 剩余错题清零`,
         moduleIds: scopeIds.slice(),
         primaryModuleId: scopeIds[0],
         reviewModuleIds: scopeIds.slice(),
@@ -418,34 +537,40 @@
   }
 
   function generatePlan(config, ctx) {
+    const safeCfg = config || {};
+    const edition = normalizeEdition(safeCfg.edition || (ctx && ctx.edition) || 'renjiao');
     const allModules = getAllModules(ctx);
-    const mode = config.mode === 'review_only' ? 'review_only' : 'systematic';
-    const selected = resolveSelectedModules(config, allModules);
+    const mode = safeCfg.mode === 'review_only' ? 'review_only' : 'systematic';
+    const scope = safeCfg.scope || 'all';
+    const selected = resolveSelectedModules(safeCfg, allModules, edition);
     const scopeModuleIds = selected.map(m => m.id);
-    const stage = config.stage || inferStage(config.scope, selected);
+    const stage = safeCfg.stage || inferStage(scope, selected, edition);
 
     const built = mode === 'review_only'
-      ? buildReviewOnlyPlan(config, selected, allModules, ctx)
-      : buildSystematicPlan(config, selected, allModules);
+      ? buildReviewOnlyPlan(safeCfg, selected, allModules, ctx, edition)
+      : buildSystematicPlan(safeCfg, selected, allModules);
 
-    const scLabel = SCOPE_LABELS[config.scope] || (selected.length <= 5 ? selected.map(m => m.code).join('/') : '自定义范围');
+    const scLabel = getScopeLabel(scope, edition) || (selected.length <= 5 ? selected.map(m => m.code).join('/') : '自定义范围');
+    const scopeNote = getScopeNote(scope, edition);
     const defaultName = mode === 'review_only'
       ? `${scLabel} ${built.stats.totalDays}天冲刺复习`
-      : `${scLabel} ${built.stats.totalDays}天系统计划${config.reviewInterval > 0 ? `（每${config.reviewInterval}天复习）` : ''}`;
+      : `${scLabel} ${built.stats.totalDays}天系统计划${safeCfg.reviewInterval > 0 ? `（每${safeCfg.reviewInterval}天复习）` : ''}`;
 
     return {
-      id: 'plan_' + Date.now(),
-      presetId: config.presetId || config.id || 'custom',
+      id: 'plan_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      presetId: safeCfg.presetId || safeCfg.id || 'custom',
+      edition,
       stage,
-      name: (config.name && config.name.trim()) ? config.name.trim() : defaultName,
+      name: (safeCfg.name && safeCfg.name.trim()) ? safeCfg.name.trim() : defaultName,
       mode,
-      scope: config.scope || 'all',
+      scope,
       scopeLabel: scLabel,
+      scopeNote,
       scopeModuleIds,
-      moduleIds: Array.isArray(config.moduleIds) ? config.moduleIds.slice() : [],
+      moduleIds: Array.isArray(safeCfg.moduleIds) ? safeCfg.moduleIds.slice() : [],
       totalDays: built.stats.totalDays,
-      reviewInterval: mode === 'review_only' ? 0 : (parseInt(config.reviewInterval, 10) || 0),
-      includeFinalMock: mode === 'review_only' ? (config.includeFinalMock !== false && built.stats.totalDays >= 2) : false,
+      reviewInterval: mode === 'review_only' ? 0 : (parseInt(safeCfg.reviewInterval, 10) || 0),
+      includeFinalMock: mode === 'review_only' ? (safeCfg.includeFinalMock !== false && built.stats.totalDays >= 2) : false,
       createdAt: new Date().toISOString().slice(0, 10),
       days: built.days,
       stats: built.stats
@@ -468,8 +593,9 @@
   }
 
   function createDefaultPlanState(ctx) {
-    const preset = PRESETS.find(p => p.id === 'sys30') || PRESETS[0];
-    const plan = generatePlan(preset, ctx);
+    const ed = normalizeEdition(ctx && ctx.edition);
+    const preset = getPresets(ed).find(p => p.id === 'sys30') || getPresets(ed)[0];
+    const plan = generatePlan(Object.assign({}, preset, { edition: ed }), ctx);
     const completedDays = {};
     if (plan.days.length >= 3) {
       completedDays[1] = true;
@@ -480,6 +606,7 @@
 
   function hydratePlanCompat(plan, ctx) {
     const allModules = getAllModules(ctx);
+    plan.edition = normalizeEdition(plan.edition || (ctx && ctx.edition) || 'renjiao');
     if (!Array.isArray(plan.scopeModuleIds) || !plan.scopeModuleIds.length) {
       const set = new Set();
       (plan.days || []).forEach(d => {
@@ -490,9 +617,10 @@
     }
     if (!plan.stage) {
       const sel = allModules.filter(m => plan.scopeModuleIds.includes(m.id));
-      plan.stage = inferStage(plan.scope, sel);
+      plan.stage = inferStage(plan.scope, sel, plan.edition);
     }
-    if (!plan.scopeLabel) plan.scopeLabel = SCOPE_LABELS[plan.scope] || '自定义范围';
+    if (!plan.scopeLabel) plan.scopeLabel = getScopeLabel(plan.scope, plan.edition) || '自定义范围';
+    if (!plan.scopeNote) plan.scopeNote = getScopeNote(plan.scope, plan.edition);
     return plan;
   }
 
@@ -577,9 +705,12 @@
   }
 
   window.StudyPlanner = {
-    getStages: () => STAGE_META.slice(),
-    getPresets: () => PRESETS.slice(),
-    getPresetsByStage: (st) => PRESETS.filter(p => p.stage === st),
+    getModulesForScope,
+    getScopeLabel,
+    getScopeNote,
+    getStages,
+    getPresets,
+    getPresetsByStage: (st, edition) => getPresets(edition).filter(p => p.stage === st),
     previewPlan: generatePlan,
     createAndSavePlan,
     loadState,

@@ -310,8 +310,20 @@
   .options-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .opt-btn { text-align: left; padding: 11px 13px; border-radius: 10px; border: 1.5px solid var(--border); background: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: flex-start; gap: 8px; }
   .opt-btn:hover { border-color: var(--primary); background: var(--primary-soft); }
+  .opt-btn.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-dark); box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
+  .opt-btn.selected .opt-key { background: var(--primary); color: #fff; }
   .opt-btn.correct { border-color: var(--success); background: var(--success-soft); color: #065f46; }
   .opt-btn.wrong { border-color: var(--danger); background: var(--danger-soft); color: #991b1b; }
+  .demo-notice-bar {
+    background: #fffbeb; border: 1px solid #fde68a; color: #92400e;
+    border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .edition-sync-bar {
+    background: #eff6ff; border: 1.5px solid #93c5fd; color: #1e3a8a;
+    border-radius: 12px; padding: 11px 14px; margin-bottom: 14px; font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
   .opt-key { width: 22px; height: 22px; border-radius: 6px; background: #f1f5f9; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
   .analysis-box { margin-top: 12px; padding: 12px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; }
   .analysis-box.ok { border-color: #a7f3d0; background: #ecfdf5; }
@@ -443,6 +455,9 @@
       <button class="scene-pill" style="margin-left:auto;border:1.5px dashed #94a3b8;" onclick="openPlanModal()">⚙️ 更多与自定义计划</button>
     </div>
 
+    <!-- 教材切换联动提示条（当单学期计划与当前教材版本不一致时显示） -->
+    <div id="editionSyncBanner" class="edition-sync-bar" style="display:none;"></div>
+
     <!-- 顶部精简计划进度条卡 -->
     <div class="plan-strip">
       <div class="plan-strip-left">
@@ -530,7 +545,7 @@
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div class="subtab-bar">
         <button class="subtab-btn active" data-bt="wrong" onclick="setBankTab('wrong')">📓 待清零错题本</button>
-        <button class="subtab-btn" data-bt="allq" onclick="setBankTab('allq')">🎯 全量 120 题库</button>
+        <button class="subtab-btn" data-bt="allq" onclick="setBankTab('allq')">🎯 60 主问题 + 60 配套变式</button>
       </div>
       <button class="btn btn-outline btn-sm" onclick="resetDemoState()">↺ 重置演示数据</button>
     </div>
@@ -541,14 +556,15 @@
 
     <div id="bankAllPane" style="display:none;">
       <div class="card" style="margin-bottom:14px;">
+        <div id="bankCountBanner" style="font-size:12px;color:var(--ink-2);background:var(--surface-soft);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;"></div>
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <select class="select-box" id="quizModuleSelect" onchange="setQuizTopic(this.value)"></select>
             <div class="filter-pills">
               <button class="f-pill active" data-qlevel="all" onclick="setQuizLevel('all')">全部</button>
-              <button class="f-pill" data-qlevel="L1" onclick="setQuizLevel('L1')">L1 基础</button>
-              <button class="f-pill" data-qlevel="L2" onclick="setQuizLevel('L2')">L2 变式</button>
-              <button class="f-pill" data-qlevel="L3" onclick="setQuizLevel('L3')">L3 中考真题</button>
+              <button class="f-pill" data-qlevel="L1" onclick="setQuizLevel('L1')">L1 基础过关</button>
+              <button class="f-pill" data-qlevel="L2" onclick="setQuizLevel('L2')">L2 变式提升</button>
+              <button class="f-pill" data-qlevel="L3" onclick="setQuizLevel('L3')">L3 综合进阶（广东中考风格）</button>
             </div>
           </div>
           <div style="font-size:12px;font-weight:700;color:var(--primary);" id="quizScoreSummary"></div>
@@ -571,6 +587,11 @@
       </div>
 
       <div class="wechat-body">
+        <!-- 演示数据口径标注 -->
+        <div class="demo-notice-bar" style="margin-bottom:14px;">
+          <span>🧪 <b>演示体验模式</b>（含预设基线数据，正式版接入真实首答率与延迟复测记录）</span>
+        </div>
+
         <!-- 计划执行卡片 -->
         <div class="card" style="box-shadow:none;background:linear-gradient(135deg,#eff6ff,#f0fdf4);border-color:#bfdbfe;margin-bottom:16px;padding:15px 18px;" id="parentPlanCard"></div>
 
@@ -582,7 +603,8 @@
         </div>
 
         <div class="report-sec">
-          <h3>📈 全册 15 模块掌握度全景（按八上 / 八下 / 九年级 / 中考实验分组）</h3>
+          <h3>📈 全册 15 模块掌握度全景（按当前教材学段分组）</h3>
+          <div style="font-size:12px;color:var(--ink-3);margin:-6px 0 10px;">演示体验模式：含预设基线数据并随交互作答实时推演，正式版接入真实首答率与延迟复测记录。</div>
           <div class="report-grade-grid" id="parentMasteryGroups"></div>
         </div>
 
@@ -630,7 +652,7 @@
         <div class="form-sec">
           <span class="form-lbl">1. 选择计划模式</span>
           <div class="filter-pills">
-            <button class="f-pill active" data-cmode="review_only" onclick="setCustomMode('review_only')">🔥 模式B：期末复习 / 考前冲刺（不超纲）</button>
+            <button class="f-pill active" data-cmode="review_only" onclick="setCustomMode('review_only')">🔥 模式B：期末复习 / 考前冲刺（按教材学期聚焦）</button>
             <button class="f-pill" data-cmode="systematic" onclick="setCustomMode('systematic')">📖 模式A：系统学习（含自动复习日）</button>
           </div>
         </div>
@@ -638,7 +660,7 @@
         <!-- Mode A Fields -->
         <div id="cmSysFields" style="display:none;">
           <div class="form-sec">
-            <span class="form-lbl">2. 学习内容范围（严格限定范围，绝不超纲）</span>
+            <span class="form-lbl">2. 学习内容范围（按当前所选教材学期范围聚焦编排，跨章细节以学校进度为准）</span>
             <div class="filter-pills">
               <button class="f-pill active" data-cscope="all" onclick="setCustomScope('all')">从头学全册 (M1–M15)</button>
               <button class="f-pill" data-cscope="g8a" onclick="setCustomScope('g8a')">仅八上 (M1–M5)</button>
@@ -677,10 +699,10 @@
           </div>
         </div>
 
-        <!-- Mode B Fields (期末复习 / 专项冲刺，严格范围隔离) -->
+        <!-- Mode B Fields (期末复习 / 专项冲刺，按教材学期聚焦) -->
         <div id="cmRevFields">
           <div class="form-sec">
-            <span class="form-lbl">2. 选择复习冲刺范围（严格按学期隔离，不超纲！）</span>
+            <span class="form-lbl">2. 选择复习冲刺范围（按当前所选教材学期范围聚焦编排，跨章细节以学校进度为准）</span>
             <div class="filter-pills">
               <button class="f-pill active" data-crscope="g8a" onclick="setCustomRevScope('g8a')">八上期末 (M1–M5)</button>
               <button class="f-pill" data-crscope="g8b" onclick="setCustomRevScope('g8b')">八下期末 (M6–M9)</button>
@@ -795,6 +817,40 @@
 <script src="./planner.js"></script>
 
 <script>
+// ==================== 0. 通用安全转义与分级口径工具 ====================
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function getLevelLabel(level) {
+  if (level === 'L1') return 'L1 基础过关';
+  if (level === 'L2') return 'L2 变式提升';
+  return 'L3 综合进阶（广东中考风格）';
+}
+
+function getEditionGradeMeta(edition) {
+  if (edition === 'huyue') {
+    return [
+      { key: 'g8a', title: '八年级上册（沪粤版 M1–M5）' },
+      { key: 'g8b', title: '八年级下册核心力学（沪粤版 M6–M8）' },
+      { key: 'g9',  title: '九年级全册（沪粤版 M9–M14）' },
+      { key: 'exp', title: '广东中考 21 实验（M15）' }
+    ];
+  }
+  return [
+    { key: 'g8a', title: '八年级上册（人教版 M1–M5）' },
+    { key: 'g8b', title: '八年级下册（人教版 M6–M9）' },
+    { key: 'g9',  title: '九年级全册（人教版 M10–M14）' },
+    { key: 'exp', title: '广东中考 21 实验（M15）' }
+  ];
+}
+
 // ==================== 1. 基础考区与全局数据 ====================
 const EDITIONS = {
   renjiao: { name: '人教版', desc: '人教版（全22章）' },
@@ -858,15 +914,26 @@ function getDefaultAppState() {
     activeStep: 1,         // 学习日 1..4；复习日 1..3
     masteredAtoms,
     attempts,
+    examAttempts: {},
     wrongBook,
     sessionMinutes: 155
   };
 }
 
 let app = loadAppState();
-let planState = window.StudyPlanner ? window.StudyPlanner.loadState({ modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook }) : null;
+function getPlannerCtx() {
+  return {
+    modules: MODULES,
+    questions: QUESTIONS,
+    wrongBook: app.wrongBook,
+    masteryMap: getMasteryMap(),
+    edition: app.edition
+  };
+}
+let planState = window.StudyPlanner ? window.StudyPlanner.loadState(getPlannerCtx()) : null;
 let videoTimer = null, videoPlaying = false, videoTime = 0, videoSpeed = 1.0;
 let openVariantId = null, variantChoice = {};
+let editionMismatchDismissed = false;
 let customCfg = { mode: 'review_only', scope: 'all', moduleIds: ['m1', 'm2', 'm3', 'm4', 'm5'], totalDays: 30, reviewInterval: 3, revScope: 'g8a', revDays: 7, focusModuleIds: ['m1', 'm2', 'm3', 'm4', 'm5'], includeFinalMock: true };
 let activePresetStage = 'all';
 
@@ -874,7 +941,9 @@ function loadAppState() {
   try {
     const raw = localStorage.getItem(APP_KEY);
     if (!raw) return getDefaultAppState();
-    return Object.assign(getDefaultAppState(), JSON.parse(raw));
+    const merged = Object.assign(getDefaultAppState(), JSON.parse(raw));
+    if (!merged.examAttempts || typeof merged.examAttempts !== 'object') merged.examAttempts = {};
+    return merged;
   } catch (e) { return getDefaultAppState(); }
 }
 
@@ -938,8 +1007,9 @@ function closeModalBackdrop(e, id) { if (e.target.id === id) closeModal(id); }
 
 function resetDemoState() {
   app = getDefaultAppState();
+  editionMismatchDismissed = false;
   if (window.StudyPlanner) {
-    planState = window.StudyPlanner.createDefaultPlanState({ modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook });
+    planState = window.StudyPlanner.createDefaultPlanState(getPlannerCtx());
     window.StudyPlanner.saveState(planState);
   }
   variantChoice = {}; openVariantId = null;
@@ -949,7 +1019,144 @@ function resetDemoState() {
 }
 
 // ==================== 2. 全局导航与顶栏切换 ====================
-function setEdition(ed) { app.edition = ed; saveAppState(); renderAll(); showToast('已切换为 ' + EDITIONS[ed].desc); }
+function updateEditionScopeUI() {
+  const isHy = app.edition === 'huyue';
+  const dirLabels = {
+    g8a: '八上 (M1–M5)',
+    g8b: isHy ? '八下核心 (M6–M8)' : '八下 (M6–M9)',
+    g9:  isHy ? '九年级 (M9–M14)' : '九年级 (M10–M14)'
+  };
+  Object.entries(dirLabels).forEach(([k, txt]) => {
+    const btn = document.querySelector(`[data-dg="${k}"]`);
+    if (btn) btn.textContent = txt;
+  });
+  const sysLabels = {
+    g8a: '仅八上 (M1–M5)',
+    g8b: isHy ? '仅八下核心 (M6–M8)' : '仅八下 (M6–M9)',
+    g9a: isHy ? '仅九上核心 (M9–M12)' : '仅九上核心 (M10–M13)',
+    g9:  isHy ? '仅九年级 (M9–M14)' : '仅九年级 (M10–M14)'
+  };
+  Object.entries(sysLabels).forEach(([k, txt]) => {
+    const btn = document.querySelector(`[data-cscope="${k}"]`);
+    if (btn) btn.textContent = txt;
+  });
+  const revLabels = {
+    g8a: '八上期末 (M1–M5)',
+    g8b: isHy ? '八下期末 (M6–M8)' : '八下期末 (M6–M9)',
+    g9a: isHy ? '九上期末 (M9–M12)' : '九上期末 (M10–M13)',
+    g9:  isHy ? '九年级全册 (M9–M14)' : '九年级全册 (M10–M14)'
+  };
+  Object.entries(revLabels).forEach(([k, txt]) => {
+    const btn = document.querySelector(`[data-crscope="${k}"]`);
+    if (btn) btn.textContent = txt;
+  });
+}
+
+function getEditionMismatchInfo() {
+  if (!planState || !planState.plan || !window.StudyPlanner) return null;
+  const plan = planState.plan;
+  const scopedSemesters = ['g8a', 'g8b', 'g9a', 'g9'];
+  if (!scopedSemesters.includes(plan.scope)) return null;
+  const targetIds = window.StudyPlanner.getModulesForScope(plan.scope, app.edition);
+  const curIds = Array.isArray(plan.scopeModuleIds) ? plan.scopeModuleIds : [];
+  const sameModules = targetIds.length === curIds.length && targetIds.every((id, i) => curIds[i] === id);
+  if (sameModules && plan.edition === app.edition) return null;
+  return {
+    sameModules,
+    planEdition: plan.edition || 'renjiao',
+    targetEdition: app.edition,
+    curCodes: curIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id.toUpperCase()).join(' / '),
+    targetCodes: targetIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id.toUpperCase()).join(' / '),
+    targetLabel: window.StudyPlanner.getScopeLabel(plan.scope, app.edition),
+    targetNote: window.StudyPlanner.getScopeNote(plan.scope, app.edition)
+  };
+}
+
+function renderEditionSyncBanner() {
+  const banner = document.getElementById('editionSyncBanner');
+  if (!banner) return;
+  const info = getEditionMismatchInfo();
+  if (!info || info.sameModules || editionMismatchDismissed) {
+    banner.style.display = 'none';
+    banner.innerHTML = '';
+    return;
+  }
+  banner.style.display = 'flex';
+  banner.innerHTML = `
+    <div>
+      <strong>📚 教材版本已切换为「${escapeHtml(EDITIONS[info.targetEdition].name)}」：</strong>
+      当前计划按「${escapeHtml(EDITIONS[info.planEdition].name)}」编排（${escapeHtml(info.curCodes)}），切换至「${escapeHtml(EDITIONS[info.targetEdition].name)}」后本学期对应模块为 <b>${escapeHtml(info.targetCodes)}</b>。
+      <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${escapeHtml(info.targetNote)}</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm" onclick="syncPlanToCurrentEdition()">🔄 按${escapeHtml(EDITIONS[info.targetEdition].name)}重新排期</button>
+      <button class="btn btn-outline btn-sm" onclick="dismissEditionBanner()">暂保持原计划</button>
+    </div>
+  `;
+}
+
+function syncPlanToCurrentEdition() {
+  if (!planState || !planState.plan || !window.StudyPlanner) return;
+  const old = planState.plan;
+  const preset = old.presetId && old.presetId !== 'custom'
+    ? window.StudyPlanner.getPresets(app.edition).find(p => p.id === old.presetId)
+    : null;
+  const cfg = preset
+    ? Object.assign({}, preset, { edition: app.edition })
+    : {
+        presetId: 'custom',
+        mode: old.mode,
+        scope: old.scope,
+        moduleIds: old.moduleIds || [],
+        totalDays: old.totalDays,
+        reviewInterval: old.reviewInterval,
+        includeFinalMock: old.includeFinalMock,
+        edition: app.edition
+      };
+  planState = window.StudyPlanner.createAndSavePlan(cfg, getPlannerCtx());
+  editionMismatchDismissed = false;
+  syncActiveDayToPlanStart();
+  renderAll();
+  showToast(`已按「${EDITIONS[app.edition].name}」学期范围重新排期（${planState.plan.scopeLabel}）`);
+}
+
+function dismissEditionBanner() {
+  editionMismatchDismissed = true;
+  renderEditionSyncBanner();
+}
+
+function setEdition(ed) {
+  app.edition = ed;
+  editionMismatchDismissed = false;
+  if (planState && planState.plan && window.StudyPlanner) {
+    const plan = planState.plan;
+    const targetIds = ['g8a', 'g8b', 'g9a', 'g9'].includes(plan.scope)
+      ? window.StudyPlanner.getModulesForScope(plan.scope, ed)
+      : null;
+    const sameModules = !targetIds || (
+      targetIds.length === (plan.scopeModuleIds || []).length &&
+      targetIds.every((id, i) => plan.scopeModuleIds[i] === id)
+    );
+    if (sameModules) {
+      plan.edition = ed;
+      plan.scopeLabel = window.StudyPlanner.getScopeLabel(plan.scope, ed) || plan.scopeLabel;
+      plan.scopeNote = window.StudyPlanner.getScopeNote(plan.scope, ed);
+      window.StudyPlanner.saveState(planState);
+    }
+  }
+  saveAppState();
+  renderAll();
+  if (document.getElementById('planModal').classList.contains('open')) {
+    renderPresetPlansGrid();
+    updateCustomPreview();
+  }
+  const mismatch = getEditionMismatchInfo();
+  if (mismatch && !mismatch.sameModules) {
+    showToast(`已切换为 ${EDITIONS[ed].name}，可在顶部一键按新教材学期重新排期`);
+  } else {
+    showToast('已切换为 ' + EDITIONS[ed].desc + '，计划范围说明已同步');
+  }
+}
 function setRegion(rg) { app.region = rg; saveAppState(); renderAll(); showToast('已切换为 ' + REGIONS[rg].name + ' 考纲与考频'); }
 
 function switchView(v) {
@@ -1020,22 +1227,40 @@ function setDirSearch(val) {
 }
 
 function quickSwitchScene(presetId) {
-  const preset = window.StudyPlanner.getPresets().find(p => p.id === presetId);
+  const preset = window.StudyPlanner.getPresets(app.edition).find(p => p.id === presetId);
   if (!preset) return;
-  planState = window.StudyPlanner.createAndSavePlan(preset, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  planState = window.StudyPlanner.createAndSavePlan(Object.assign({}, preset, { edition: app.edition }), getPlannerCtx());
+  editionMismatchDismissed = false;
   syncActiveDayToPlanStart();
   renderPlanHome();
   const codes = planState.plan.scopeModuleIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id).join('/');
-  showToast(`已切换至「${preset.name}」（仅含 ${codes}，严格不超纲）`);
+  showToast(`已切换至「${preset.name}」（${EDITIONS[app.edition].name}聚焦 ${codes}）`);
+}
+
+function getExamQuestions(scopeMods) {
+  const buckets = (scopeMods || []).map(m => {
+    const mqs = QUESTIONS.filter(q => q.topic === m.id);
+    return [...mqs.filter(q => q.level === 'L3'), ...mqs.filter(q => q.level === 'L2'), ...mqs.filter(q => q.level === 'L1')];
+  });
+  const picked = [];
+  for (let r = 0; picked.length < 6 && r < 4; r++) {
+    for (const b of buckets) {
+      if (b[r] && picked.length < 6) picked.push(b[r]);
+    }
+  }
+  return picked;
 }
 
 function renderPlanHome() {
   if (!planState || !planState.plan) return;
+  updateEditionScopeUI();
+  renderEditionSyncBanner();
   const prog = window.StudyPlanner.getProgress(planState);
   const plan = planState.plan;
   const scopeIds = getPlanScopeModuleIds();
   const scopeSet = new Set(scopeIds);
   const atomsStat = getScopedAtomsStats(scopeIds);
+  const allAtomsStat = getTotalAtomsStats();
   const allPendingWrongs = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid]).length;
   const scopedPendingWrongs = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid] && scopeSet.has(QUESTION_MAP[w.qid].topic)).length;
 
@@ -1055,6 +1280,9 @@ function renderPlanHome() {
     <span>🔥 连续打卡：<strong>${prog.streakDays} 天</strong></span>
     <span>🧩 本计划知识点：<strong>${atomsStat.done} / ${atomsStat.total}</strong>（${scopeIds.length}模块）</span>
     <span>⏱ 日均投入：<strong>约 ${plan.stats.avgMinutesPerDay} 分钟</strong></span>
+    <span style="width:100%;font-size:11px;color:var(--ink-3);margin-top:2px;">
+      📌 当前原型已实装 <b>${allAtomsStat.total}</b> 条核心考点（完整版规划 130 条） · 🧪 演示体验模式（含预设基线数据，正式版接入真实首答率与延迟复测记录）
+    </span>
   `;
 
   // Hero: Today's Task Card
@@ -1070,33 +1298,36 @@ function renderPlanHome() {
     const focusAtoms = (!isRev && !isExam && primaryMod && curDay.atomIndices && curDay.atomIndices.length)
       ? curDay.atomIndices.map(i => primaryMod.atoms[i]).filter(Boolean).map(a => a.name).join(' · ')
       : '';
+    const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
+    const examQCount = isExam ? getExamQuestions(scopeMods).length : 0;
     const dayTagText = isExam ? '📝 今日期末综合模拟考日' : (isRev ? '🔁 今日复习冲刺日' : '📖 今日新课任务');
     const ctaColor = isExam ? '#b45309' : (isRev ? '#6d28d9' : '#1d4ed8');
+    const scopeNoteText = plan.scopeNote || (window.StudyPlanner ? window.StudyPlanner.getScopeNote(plan.scope, plan.edition || app.edition) : '');
 
     hero.innerHTML = `
       <div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <span class="today-day-tag">Day ${curDay.dayNum} / ${prog.totalDays} · ${dayTagText}</span>
+          <span class="today-day-tag">Day ${curDay.dayNum} / ${prog.totalDays} · ${escapeHtml(dayTagText)}</span>
           ${isDone ? '<span class="pill" style="background:#10b981;color:#fff;">✅ 本日已打卡</span>' : ''}
           <span class="today-day-tag">⏱ 预计 ${curDay.estMinutes} 分钟</span>
         </div>
-        <h1>${isExam ? '' : (isRev ? '🔁 ' : (primaryMod ? (primaryMod.icon + ' ') : ''))}${curDay.title}</h1>
-        <p>${curDay.subtitle}</p>
-        ${!isRev && !isExam && primaryMod ? `<div style="font-size:12px;color:#bae6fd;margin-top:8px;">📚 ${chap} · ${REGIONS[app.region].name}（${primaryMod.freq[app.region]}）</div>` : ''}
-        ${focusAtoms ? `<div style="font-size:12px;color:#fde68a;margin-top:5px;">🎯 今日核心原子考点：${focusAtoms}</div>` : ''}
-        ${isRev || isExam ? `<div style="font-size:12px;color:#fde68a;margin-top:6px;">🛡️ 严格不超纲（仅限 ${plan.scopeLabel || '本计划范围'}）· 本范围待清错题：${scopedPendingWrongs} 题</div>` : ''}
+        <h1>${isExam ? '' : (isRev ? '🔁 ' : (primaryMod ? (escapeHtml(primaryMod.icon || '') + ' ') : ''))}${escapeHtml(curDay.title)}</h1>
+        <p>${escapeHtml(curDay.subtitle)}</p>
+        ${!isRev && !isExam && primaryMod ? `<div style="font-size:12px;color:#bae6fd;margin-top:8px;">📚 ${escapeHtml(chap)} · ${escapeHtml(REGIONS[app.region].name)}（${escapeHtml(primaryMod.freq[app.region])}）</div>` : ''}
+        ${focusAtoms ? `<div style="font-size:12px;color:#fde68a;margin-top:5px;">🎯 今日核心原子考点：${escapeHtml(focusAtoms)}</div>` : ''}
+        ${isRev || isExam ? `<div style="font-size:12px;color:#fde68a;margin-top:6px;">🛡️ ${escapeHtml(scopeNoteText)} · 本范围待清错题：${scopedPendingWrongs} 题</div>` : ''}
         <div class="today-mini-steps">
           ${isExam
-            ? '<span class="mini-step">① 公式雷区一页速览</span><span class="mini-step">② 本学期6题仿真模拟</span><span class="mini-step">③ 本范围错题清零打卡</span>'
+            ? `<span class="mini-step">① 公式雷区一页速览</span><span class="mini-step">② 本范围 ${examQCount} 题独立仿真模拟</span><span class="mini-step">③ 本范围错题清零打卡</span>`
             : (isRev
               ? '<span class="mini-step">① 口诀与避坑速查</span><span class="mini-step">② 本范围错题与4题混测</span><span class="mini-step">③ 复习打卡</span>'
               : '<span class="mini-step">① 微课精讲</span><span class="mini-step">② 动手实验</span><span class="mini-step">③ 刷本节4题</span><span class="mini-step">④ 复盘打卡</span>')}
         </div>
       </div>
       <div class="today-cta-box">
-        <div style="font-size:12px;color:rgba(255,255,255,0.84);">${isDone ? '本日已完成，可复刷巩固或直接推进下一天：' : (isExam ? '最后一天全真检测本学期掌握度，立查薄弱点：' : '无需自己找章节，跟着单步引导专注学完即可打卡：')}</div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.84);">${isDone ? '本日已完成，可复刷巩固或直接推进下一天：' : (isExam ? '独立模拟作答，交卷后统一判分与薄弱诊断：' : '无需自己找章节，跟着单步引导专注学完即可打卡：')}</div>
         <button class="btn btn-lg" style="background:#fff;color:${ctaColor};width:100%;" onclick="startPlanDay(${curDay.dayNum})">
-          ${isDone ? `🔁 重新回顾 Day ${curDay.dayNum}` : (isExam ? `📝 开始本学期期末模拟（Day ${curDay.dayNum}）` : `🚀 开始今日学习（Day ${curDay.dayNum}）`)}
+          ${isDone ? `🔁 重新回顾 Day ${curDay.dayNum}` : (isExam ? `📝 开始本范围 ${examQCount} 题仿真模拟（Day ${curDay.dayNum}）` : `🚀 开始今日学习（Day ${curDay.dayNum}）`)}
         </button>
         ${isDone && prog.nextDayObj ? `<button class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;width:100%;" onclick="startPlanDay(${prog.nextDayObj.dayNum})">提前学下一天：Day ${prog.nextDayObj.dayNum} →</button>` : ''}
       </div>
@@ -1105,7 +1336,7 @@ function renderPlanHome() {
 
   const examPart = plan.stats.examDaysCount ? ` + ${plan.stats.examDaysCount} 天模拟考` : '';
   document.getElementById('schedSummaryLine').textContent =
-    `共 ${plan.stats.totalDays} 天（${plan.stats.studyDaysCount} 天新课 + ${plan.stats.reviewDaysCount} 天复习${examPart}）· 严限 ${plan.scopeLabel || (plan.stats.moduleCount + '模块')} 不超纲 · 预计达成：${prog.expectedFinishLabel}`;
+    `共 ${plan.stats.totalDays} 天（${plan.stats.studyDaysCount} 天新课 + ${plan.stats.reviewDaysCount} 天复习${examPart}）· ${plan.scopeNote || ('按当前所选教材聚焦 ' + (plan.scopeLabel || (plan.stats.moduleCount + '模块')))} · 预计达成：${prog.expectedFinishLabel}`;
 
   renderScheduleList();
   renderDirectoryGrid();
@@ -1160,8 +1391,8 @@ function renderScheduleList() {
                 <div class="day-num">Day ${d.dayNum}</div>
                 <div>${typeBadge}</div>
                 <div>
-                  <div class="day-title">${d.title}</div>
-                  <div class="day-sub">${d.subtitle} · 约 ${d.estMinutes} 分钟</div>
+                  <div class="day-title">${escapeHtml(d.title)}</div>
+                  <div class="day-sub">${escapeHtml(d.subtitle)} · 约 ${d.estMinutes} 分钟</div>
                 </div>
                 <div style="display:flex;align-items:center;gap:6px;">
                   ${done ? '<span class="pill pill-green">✅ 已打卡</span>' : (isCur ? '<span class="pill pill-warn">▶ 今日任务</span>' : '<span class="pill pill-gray">待学</span>')}
@@ -1178,12 +1409,19 @@ function renderScheduleList() {
 
 function renderDirectoryGrid() {
   const q = app.dirSearch;
+  const gradeSet = (app.dirGrade !== 'all' && window.StudyPlanner)
+    ? new Set(window.StudyPlanner.getModulesForScope(app.dirGrade, app.edition))
+    : null;
   const list = MODULES.filter(m => {
-    if (app.dirGrade !== 'all' && m.grade !== app.dirGrade) return false;
+    if (gradeSet && !gradeSet.has(m.id)) return false;
     if (!q) return true;
     const hay = [m.code, m.title, m.renjiao, m.huyue, m.desc, ...(m.atoms || []).map(a => a.name)].join(' ').toLowerCase();
     return hay.includes(q);
   });
+  const allAtoms = getTotalAtomsStats();
+  const dirBadge = document.getElementById('dirCountBadge');
+  if (dirBadge) dirBadge.textContent = `共 15 模块 · ${allAtoms.total} 条核心考点（规划 130 条） · 点击展开 ▾`;
+
   document.getElementById('dirModuleGrid').innerHTML = list.map(m => {
     const score = getModuleMastery(m);
     const barColor = score >= 80 ? '#10b981' : (score >= 60 ? '#f59e0b' : '#ef4444');
@@ -1191,11 +1429,11 @@ function renderDirectoryGrid() {
       <div class="dir-card" onclick="jumpFreeModule('${m.id}', 1)">
         <div>
           <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;">
-            <span class="pill pill-blue">${m.code} · ${m.gradeLabel}</span>
-            <span class="pill pill-warn">${m.freq[app.region]}</span>
+            <span class="pill pill-blue">${escapeHtml(m.code)} · ${escapeHtml(m.gradeLabel)}</span>
+            <span class="pill pill-warn">${escapeHtml(m.freq[app.region])}</span>
           </div>
-          <div style="font-size:14px;font-weight:800;">${m.icon || ''} ${m.title}</div>
-          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:2px;">${app.edition === 'renjiao' ? m.renjiao : m.huyue}</div>
+          <div style="font-size:14px;font-weight:800;">${escapeHtml(m.icon || '')} ${escapeHtml(m.title)}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:2px;">${escapeHtml(app.edition === 'renjiao' ? m.renjiao : m.huyue)}</div>
         </div>
         <div class="progress-wrap">
           <div class="progress-bar"><div class="progress-fill" style="width:${score}%;background:${barColor};"></div></div>
@@ -1208,6 +1446,7 @@ function renderDirectoryGrid() {
 
 // ==================== 4. 定制 / 切换计划弹窗（实时预览 + 校验） ====================
 function openPlanModal() {
+  updateEditionScopeUI();
   activePresetStage = (planState && planState.plan && planState.plan.stage) || 'all';
   renderPresetPlansGrid();
   renderCustomModuleCheckboxes();
@@ -1232,25 +1471,26 @@ function setPlanModalTab(tab) {
 
 function renderPresetPlansGrid() {
   document.querySelectorAll('[data-pstage]').forEach(b => b.classList.toggle('active', b.dataset.pstage === activePresetStage));
-  const stageInfo = window.StudyPlanner.getStages().find(s => s.key === activePresetStage);
+  const stageInfo = window.StudyPlanner.getStages(app.edition).find(s => s.key === activePresetStage);
   const descEl = document.getElementById('presetStageDesc');
   if (descEl && stageInfo) descEl.textContent = '📌 ' + stageInfo.desc;
 
-  const presets = window.StudyPlanner.getPresetsByStage(activePresetStage);
+  const presets = window.StudyPlanner.getPresetsByStage(activePresetStage, app.edition);
   const curPreset = planState && planState.plan ? planState.plan.presetId : '';
   document.getElementById('presetPlansGrid').innerHTML = presets.map(p => {
-    const pv = window.StudyPlanner.previewPlan(p, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+    const pv = window.StudyPlanner.previewPlan(Object.assign({}, p, { edition: app.edition }), getPlannerCtx());
     const examStr = pv.stats.examDaysCount ? ` + ${pv.stats.examDaysCount}天模拟考` : '';
+    const codes = pv.scopeModuleIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id).join('/');
     return `
       <div class="preset-plan-card ${curPreset === p.id ? 'active' : ''}">
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;">
-            <span class="pill ${p.mode === 'review_only' ? 'pill-red' : 'pill-blue'}">${p.badge}</span>
+            <span class="pill ${p.mode === 'review_only' ? 'pill-red' : 'pill-blue'}">${escapeHtml(p.badge)}</span>
             <span style="font-size:11px;color:var(--ink-3);font-weight:700;">${pv.stats.totalDays}天 · 约${pv.stats.avgMinutesPerDay}分/天</span>
           </div>
-          <div style="font-size:15px;font-weight:800;">${p.name}</div>
-          <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">${p.desc}</div>
-          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:6px;">排期：${pv.stats.studyDaysCount}学习 + ${pv.stats.reviewDaysCount}复习${examStr} · 严限 ${pv.stats.moduleCount} 模块</div>
+          <div style="font-size:15px;font-weight:800;">${escapeHtml(p.name)}</div>
+          <div style="font-size:12px;color:var(--ink-2);margin-top:4px;">${escapeHtml(p.desc)}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:6px;">排期：${pv.stats.studyDaysCount}学习 + ${pv.stats.reviewDaysCount}复习${examStr} · ${escapeHtml(EDITIONS[app.edition].name)}聚焦 ${pv.stats.moduleCount} 模块（${escapeHtml(codes)}）</div>
         </div>
         <button class="btn btn-primary btn-sm" style="width:100%;" onclick="activatePresetPlan('${p.id}')">启用此计划</button>
       </div>
@@ -1269,13 +1509,14 @@ function syncActiveDayToPlanStart() {
 }
 
 function activatePresetPlan(presetId) {
-  const preset = window.StudyPlanner.getPresets().find(p => p.id === presetId);
+  const preset = window.StudyPlanner.getPresets(app.edition).find(p => p.id === presetId);
   if (!preset) return;
-  planState = window.StudyPlanner.createAndSavePlan(preset, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  planState = window.StudyPlanner.createAndSavePlan(Object.assign({}, preset, { edition: app.edition }), getPlannerCtx());
+  editionMismatchDismissed = false;
   syncActiveDayToPlanStart();
   closeModal('planModal');
   renderPlanHome();
-  showToast('已启用新计划：' + preset.name);
+  showToast(`已启用新计划：${preset.name}（${EDITIONS[app.edition].name}）`);
 }
 
 function renderCustomModuleCheckboxes() {
@@ -1284,13 +1525,13 @@ function renderCustomModuleCheckboxes() {
   sysBox.innerHTML = MODULES.map(m => `
     <label class="mod-check-lbl">
       <input type="checkbox" ${customCfg.moduleIds.includes(m.id) ? 'checked' : ''} onchange="toggleCustomMod('${m.id}', this.checked, false)" />
-      <span>${m.code} ${m.title.slice(0, 7)}</span>
+      <span>${escapeHtml(m.code)} ${escapeHtml(m.title.slice(0, 7))}</span>
     </label>
   `).join('');
   revBox.innerHTML = MODULES.map(m => `
     <label class="mod-check-lbl">
       <input type="checkbox" ${customCfg.focusModuleIds.includes(m.id) ? 'checked' : ''} onchange="toggleCustomMod('${m.id}', this.checked, true)" />
-      <span>${m.code} ${m.title.slice(0, 7)}</span>
+      <span>${escapeHtml(m.code)} ${escapeHtml(m.title.slice(0, 7))}</span>
     </label>
   `).join('');
 }
@@ -1371,6 +1612,7 @@ function buildConfigFromForm() {
   if (customCfg.mode === 'review_only') {
     return {
       presetId: 'custom',
+      edition: app.edition,
       mode: 'review_only',
       scope: customCfg.revScope,
       moduleIds: customCfg.revScope === 'custom' ? customCfg.focusModuleIds.slice() : [],
@@ -1380,6 +1622,7 @@ function buildConfigFromForm() {
   }
   return {
     presetId: 'custom',
+    edition: app.edition,
     mode: 'systematic',
     scope: customCfg.scope,
     moduleIds: customCfg.scope === 'custom' ? customCfg.moduleIds.slice() : [],
@@ -1390,14 +1633,15 @@ function buildConfigFromForm() {
 
 function updateCustomPreview() {
   const cfg = buildConfigFromForm();
-  const pv = window.StudyPlanner.previewPlan(cfg, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  const pv = window.StudyPlanner.previewPlan(cfg, getPlannerCtx());
   const codes = pv.scopeModuleIds.map(id => MODULE_MAP[id] ? MODULE_MAP[id].code : id).join('/');
   const sample = pv.days.slice(0, 4).map(d => `Day ${d.dayNum}: ${d.type === 'exam' ? '📝模拟考' : (d.type === 'review' ? '🔁' : '') + d.title.slice(0, 10)}`).join(' → ');
   const examTxt = pv.stats.examDaysCount ? ` + ${pv.stats.examDaysCount} 天期末模拟` : '';
   document.getElementById('customPlanPreview').innerHTML = `
-    <strong>📋 实时排期预览：${pv.name}</strong><br/>
-    共 <b>${pv.stats.totalDays} 天</b>（${pv.stats.studyDaysCount} 天新课 + ${pv.stats.reviewDaysCount} 天复习${examTxt}）· 严格限定 <b>${codes}</b>（${pv.stats.moduleCount}模块零超纲）· 日均约 <b>${pv.stats.avgMinutesPerDay} 分钟</b><br/>
-    <span style="font-size:11px;color:var(--ink-3);">节奏预览：${sample}${pv.days.length > 4 ? ' ...' : ''}</span>
+    <strong>📋 实时排期预览：${escapeHtml(pv.name)}</strong><br/>
+    共 <b>${pv.stats.totalDays} 天</b>（${pv.stats.studyDaysCount} 天新课 + ${pv.stats.reviewDaysCount} 天复习${examTxt}）· 聚焦 <b>${escapeHtml(codes)}</b>（${pv.stats.moduleCount}模块）· 日均约 <b>${pv.stats.avgMinutesPerDay} 分钟</b><br/>
+    <span style="font-size:11px;color:var(--ink-2);">${escapeHtml(pv.scopeNote || '')}</span><br/>
+    <span style="font-size:11px;color:var(--ink-3);">节奏预览：${escapeHtml(sample)}${pv.days.length > 4 ? ' ...' : ''}</span>
   `;
 }
 
@@ -1407,11 +1651,12 @@ function applyCustomPlan() {
     showToast('请至少勾选 1 个模块！');
     return;
   }
-  planState = window.StudyPlanner.createAndSavePlan(cfg, { modules: MODULES, questions: QUESTIONS, wrongBook: app.wrongBook, masteryMap: getMasteryMap() });
+  planState = window.StudyPlanner.createAndSavePlan(cfg, getPlannerCtx());
+  editionMismatchDismissed = false;
   syncActiveDayToPlanStart();
   closeModal('planModal');
   renderPlanHome();
-  showToast('✅ 已生成并启用自定义计划（严格不超纲）！');
+  showToast(`✅ 已按「${EDITIONS[app.edition].name}」生成并启用自定义计划！`);
 }
 
 // ==================== 5. VIEW 2: 沉浸学习（4步单步引导流 & 3步复习流） ====================
@@ -1452,14 +1697,14 @@ function renderLearnView() {
 
   // Populate compact module dropdown
   const sel = document.getElementById('quickModuleSelect');
-  sel.innerHTML = `<option value="">切换任意模块 ▾</option>` + MODULES.map(m => `<option value="${m.id}">${m.code} ${m.title}</option>`).join('');
+  sel.innerHTML = `<option value="">切换任意模块 ▾</option>` + MODULES.map(m => `<option value="${m.id}">${escapeHtml(m.code)} ${escapeHtml(m.title)}</option>`).join('');
   sel.value = MODULE_MAP[app.activeModuleId] ? app.activeModuleId : '';
 
   if (isExamDay) {
     document.getElementById('learnDayPill').textContent = `Day ${day.dayNum} · 📝 期末综合模拟日`;
     document.getElementById('learnDayPill').className = 'pill pill-red';
     document.getElementById('learnCtxTitle').textContent = day.title;
-    document.getElementById('learnCtxChap').textContent = `严格不超纲（${planState.plan.scopeLabel || '本计划范围'}）`;
+    document.getElementById('learnCtxChap').textContent = planState.plan.scopeNote || `按${EDITIONS[app.edition].name}学期范围聚焦（${planState.plan.scopeLabel || '本计划范围'}）`;
     document.getElementById('multiModStrip').style.display = 'none';
     renderExamDayFlow(day);
     return;
@@ -1492,7 +1737,7 @@ function renderLearnView() {
     multiStrip.innerHTML = `<span style="font-size:12px;font-weight:700;color:var(--ink-3);align-self:center;">本日包含 ${day.moduleIds.length} 个模块：</span>` +
       day.moduleIds.map((id, i) => {
         const mm = MODULE_MAP[id];
-        return `<button class="f-pill ${id === mod.id ? 'active' : ''}" onclick="selectDaySubModule('${id}')">${i + 1}. ${mm ? mm.code + ' ' + mm.title : id}</button>`;
+        return `<button class="f-pill ${id === mod.id ? 'active' : ''}" onclick="selectDaySubModule('${id}')">${i + 1}. ${mm ? escapeHtml(mm.code + ' ' + mm.title) : escapeHtml(id)}</button>`;
       }).join('');
   } else {
     multiStrip.style.display = 'none';
@@ -1533,7 +1778,7 @@ function renderStudyStep1(stage, mod, lesson, day) {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px;">
         <div>
           <span class="pill pill-blue">Step 1 / 4 · 先看懂原理再动手</span>
-          <span style="font-size:13px;color:var(--ink-2);margin-left:6px;">${lesson.hook}</span>
+          <span style="font-size:13px;color:var(--ink-2);margin-left:6px;">${escapeHtml(lesson.hook)}</span>
         </div>
         <button class="pill pill-gray" id="speedBtn" onclick="cycleVideoSpeed()">${videoSpeed.toFixed(2).replace(/\.00$/, '.0')}× 倍速</button>
       </div>
@@ -1556,15 +1801,15 @@ function renderStudyStep1(stage, mod, lesson, day) {
       <div class="chapter-pills" id="videoChapters"></div>
 
       <div class="mnemonic-box">
-        <strong>🎯 一句话考场口诀：</strong>${lesson.mantra || ''}
+        <strong>🎯 一句话考场口诀：</strong>${escapeHtml(lesson.mantra || '')}
       </div>
 
       <div class="formula-strip">
         ${(lesson.notes || []).map(n => `
           <div class="formula-card">
-            <div style="font-size:13px;font-weight:800;">📌 ${n.title}</div>
-            ${n.formula ? `<div class="note-formula">${n.formula}</div>` : ''}
-            <div style="font-size:12px;color:var(--ink-2);">${(n.points || [])[0] || ''}</div>
+            <div style="font-size:13px;font-weight:800;">📌 ${escapeHtml(n.title)}</div>
+            ${n.formula ? `<div class="note-formula">${escapeHtml(n.formula)}</div>` : ''}
+            <div style="font-size:12px;color:var(--ink-2);">${escapeHtml((n.points || [])[0] || '')}</div>
           </div>
         `).join('')}
       </div>
@@ -1582,8 +1827,8 @@ function renderStudyStep1(stage, mod, lesson, day) {
               return `
                 <div class="atom-card ${done ? 'done' : ''}">
                   <div>
-                    <div style="font-size:12px;font-weight:800;">${isFocus ? '⭐ ' : ''}${i + 1}. ${a.name}</div>
-                    <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${a.keyPoint}</div>
+                    <div style="font-size:12px;font-weight:800;">${isFocus ? '⭐ ' : ''}${i + 1}. ${escapeHtml(a.name)}</div>
+                    <div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${escapeHtml(a.keyPoint)}</div>
                   </div>
                   <button class="btn btn-sm ${done ? 'btn-success' : 'btn-outline'}" onclick="toggleAtomMastered('${mod.id}', ${i})">${done ? '已掌握' : '打卡'}</button>
                 </div>
@@ -1601,7 +1846,7 @@ function renderStudyStep1(stage, mod, lesson, day) {
         <div class="fold-body">
           <table class="pitfall-table">
             <thead><tr><th>常见误区陷阱</th><th>正确物理规律与防错动作</th></tr></thead>
-            <tbody>${(lesson.pitfalls || []).map(p => `<tr><td>${p.trap}</td><td><b>${p.fix}</b></td></tr>`).join('')}</tbody>
+            <tbody>${(lesson.pitfalls || []).map(p => `<tr><td>${escapeHtml(p.trap)}</td><td><b>${escapeHtml(p.fix)}</b></td></tr>`).join('')}</tbody>
           </table>
         </div>
       </details>
@@ -1620,7 +1865,7 @@ function renderStudyStep2(stage, mod, lesson) {
   stage.innerHTML = `
     <div class="card">
       <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:13px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        <div><strong>🎯 实验通关小目标：</strong>${lesson.labIntro || '拖动滑块或切换开关，亲手验证本节核心物理规律！'}</div>
+        <div><strong>🎯 实验通关小目标：</strong>${escapeHtml(lesson.labIntro || '拖动滑块或切换开关，亲手验证本节核心物理规律！')}</div>
         <span class="pill pill-blue">Step 2 / 4 · 零幻觉交互实验室</span>
       </div>
       <div id="focusedLabMount"></div>
@@ -1645,7 +1890,7 @@ function renderStudyStep3(stage, mod) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
           <span class="pill pill-blue">Step 3 / 4 · 本节专属 4 题闯关</span>
-          <strong style="font-size:15px;margin-left:6px;">${mod.code} ${mod.title}（L1基础 → L2变式 → L3广东真题）</strong>
+          <strong style="font-size:15px;margin-left:6px;">${escapeHtml(mod.code)} ${escapeHtml(mod.title)}（L1 基础过关 → L2 变式提升 → L3 综合进阶）</strong>
         </div>
         <span style="font-size:13px;font-weight:800;color:var(--primary);">已完成 ${doneCnt}/${modQs.length} 题 · 答对 ${okCnt} 题</span>
       </div>
@@ -1675,7 +1920,7 @@ function renderStudyStep4(stage, mod, day) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
         <div>
           <span class="pill pill-green">Step 4 / 4 · 本节复盘与打卡</span>
-          <h3 style="font-size:18px;margin-top:6px;">${mod.code} ${mod.title} · 学习小结</h3>
+          <h3 style="font-size:18px;margin-top:6px;">${escapeHtml(mod.code)} ${escapeHtml(mod.title)} · 学习小结</h3>
         </div>
         <div style="display:flex;gap:8px;">
           <span class="pill pill-blue">本节答题：${answered.length}/${modQs.length}</span>
@@ -1692,7 +1937,7 @@ function renderStudyStep4(stage, mod, day) {
             const done = !!app.masteredAtoms[mod.id + '_' + i];
             return `
               <div class="atom-card ${done ? 'done' : ''}">
-                <div><div style="font-size:12px;font-weight:800;">${i + 1}. ${a.name}</div><div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${a.keyPoint}</div></div>
+                <div><div style="font-size:12px;font-weight:800;">${i + 1}. ${escapeHtml(a.name)}</div><div style="font-size:11px;color:var(--ink-2);margin-top:2px;">${escapeHtml(a.keyPoint)}</div></div>
                 <button class="btn btn-sm ${done ? 'btn-success' : 'btn-outline'}" onclick="toggleAtomMastered('${mod.id}', ${i})">${done ? '✅ 已掌握' : '确认掌握'}</button>
               </div>
             `;
@@ -1748,12 +1993,12 @@ function renderReviewDayFlow(day) {
           return `
             <div style="border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--surface-soft);">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                <strong style="font-size:15px;">${m.icon || ''} ${m.code} ${m.title}</strong>
+                <strong style="font-size:15px;">${escapeHtml(m.icon || '')} ${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong>
                 <button class="btn btn-outline btn-sm" onclick="jumpFreeModule('${m.id}', 2)">🔬 重玩本模块实验</button>
               </div>
-              <div class="mnemonic-box" style="margin-top:8px;margin-bottom:8px;"><strong>🎯 考场口诀：</strong>${L ? L.mantra : ''}</div>
+              <div class="mnemonic-box" style="margin-top:8px;margin-bottom:8px;"><strong>🎯 考场口诀：</strong>${escapeHtml(L ? L.mantra : '')}</div>
               <div style="font-size:12px;color:var(--ink-2);">
-                ${L && L.pitfalls ? L.pitfalls.map(p => `<div style="margin-top:4px;">⚠️ <b>陷阱：</b>${p.trap} → <span style="color:var(--success);font-weight:700;">${p.fix}</span></div>`).join('') : ''}
+                ${L && L.pitfalls ? L.pitfalls.map(p => `<div style="margin-top:4px;">⚠️ <b>陷阱：</b>${escapeHtml(p.trap)} → <span style="color:var(--success);font-weight:700;">${escapeHtml(p.fix)}</span></div>`).join('') : ''}
               </div>
             </div>
           `;
@@ -1767,11 +2012,9 @@ function renderReviewDayFlow(day) {
   } else if (step === 2) {
     const revIds = new Set(revMods.map(m => m.id));
     const planScopeSet = new Set(getPlanScopeModuleIds());
-    // 严格按当前计划范围过滤错题（严禁给八上学生弹九年级错题！），本日复习模块错题排最前
     const pendingWrongs = Object.values(app.wrongBook)
       .filter(w => !w.mastered && QUESTION_MAP[w.qid] && planScopeSet.has(QUESTION_MAP[w.qid].topic))
       .sort((a, b) => Number(revIds.has(QUESTION_MAP[b.qid].topic)) - Number(revIds.has(QUESTION_MAP[a.qid].topic)));
-    // 按 revMods 跨模块轮询各抽 1–2 题凑满 4 题，确保真正覆盖本轮复习的多个模块
     const buckets = revMods.map(m => QUESTIONS.filter(q => q.topic === m.id));
     const review4 = [];
     for (let round = 0; review4.length < 4 && round < 4; round++) {
@@ -1781,14 +2024,14 @@ function renderReviewDayFlow(day) {
     }
     stage.innerHTML = `
       <div class="card" style="margin-bottom:14px;">
-        <span class="pill pill-purple">复习 Step 2 / 3 · 本范围错题清零 + 4题混合巩固</span>
-        <h3 style="font-size:16px;margin:8px 0 10px;">📓 第一部分：本计划范围待清错题（${pendingWrongs.length} 题 · 严格不超纲）</h3>
+        <span class="pill pill-purple">复习 Step 2 / 3 · 本范围错题清零 + ${review4.length}题混合巩固</span>
+        <h3 style="font-size:16px;margin:8px 0 10px;">📓 第一部分：本计划范围待清错题（${pendingWrongs.length} 题 · 按当前教材范围聚焦）</h3>
         ${pendingWrongs.length
           ? pendingWrongs.slice(0, 3).map(w => renderWrongCardHTML(w)).join('')
-          : '<div class="insight-banner success" style="margin-top:0;">🎉 本学习范围内的错题已全部清空！直接完成下方 4 题混合自测即可。</div>'}
+          : '<div class="insight-banner success" style="margin-top:0;">🎉 本学习范围内的错题已全部清空！直接完成下方混合自测即可。</div>'}
       </div>
       <div class="card" style="margin-bottom:14px;padding:14px 18px;">
-        <h3 style="font-size:16px;">🎯 第二部分：本轮复习模块 4 题混合小测</h3>
+        <h3 style="font-size:16px;">🎯 第二部分：本轮复习模块 ${review4.length} 题混合小测</h3>
       </div>
       ${renderQuestionCardsHTML(review4, true)}
       <div class="card">
@@ -1804,7 +2047,7 @@ function renderReviewDayFlow(day) {
     stage.innerHTML = `
       <div class="card">
         <span class="pill pill-green">复习 Step 3 / 3 · 复习巩固验收</span>
-        <h3 style="font-size:18px;margin:8px 0;">🔁 ${day.title} · 复盘完成！</h3>
+        <h3 style="font-size:18px;margin:8px 0;">🔁 ${escapeHtml(day.title)} · 复盘完成！</h3>
         <div class="insight-banner success">
           按照艾宾浩斯遗忘曲线定期插入复习巩固日，能把短期记忆转化为稳固的考场解题直觉。累计已攻克错题 <b>${conqCnt}</b> 道！
         </div>
@@ -1817,91 +2060,231 @@ function renderReviewDayFlow(day) {
   }
 }
 
-// 期末 / 阶段综合模拟考日 3 步专属流（严格按 scopeModuleIds 隔离，零超纲）
+// ==================== 独立模拟卷作答引擎（严禁复用日常 app.attempts） ====================
+function getExamSessionKey(dayNum) {
+  const pid = (planState && planState.plan && planState.plan.id) ? planState.plan.id : 'default';
+  return `${pid}_d${dayNum}`;
+}
+
+function getExamRecord(dayNum) {
+  if (!app.examAttempts || typeof app.examAttempts !== 'object') app.examAttempts = {};
+  const key = getExamSessionKey(dayNum);
+  if (!app.examAttempts[key]) {
+    app.examAttempts[key] = { answers: {}, submitted: false, wrongSynced: false };
+  }
+  return app.examAttempts[key];
+}
+
+function selectExamOption(dayNum, qid, optIdx) {
+  const rec = getExamRecord(dayNum);
+  if (rec.submitted) return;
+  rec.answers[qid] = optIdx;
+  saveAppState();
+  renderLearnView();
+}
+
+function submitExamPaper(dayNum) {
+  const scopeIds = getPlanScopeModuleIds();
+  const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
+  const mockQs = getExamQuestions(scopeMods);
+  const rec = getExamRecord(dayNum);
+  const unanswered = mockQs.filter(q => rec.answers[q.id] === undefined);
+  if (unanswered.length > 0) {
+    showToast(`还有 ${unanswered.length} 题未作答，请勾选完本卷全部 ${mockQs.length} 题后再交卷！`);
+    return;
+  }
+  rec.submitted = true;
+  app.sessionMinutes += 5;
+  saveAppState();
+  renderLearnView();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  showToast('📝 已交卷！请查看仿真得分、标准解析与薄弱模块诊断');
+}
+
+function syncExamWrongsToBook(dayNum) {
+  const scopeIds = getPlanScopeModuleIds();
+  const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
+  const mockQs = getExamQuestions(scopeMods);
+  const rec = getExamRecord(dayNum);
+  if (!rec.submitted) return;
+  const wrongQs = mockQs.filter(q => rec.answers[q.id] !== q.answer);
+  wrongQs.forEach(q => {
+    if (!app.wrongBook[q.id]) {
+      app.wrongBook[q.id] = {
+        qid: q.id,
+        reason: ERROR_REASONS.includes(q.defaultReason) ? q.defaultReason : '概念混淆',
+        mastered: false,
+        variantDone: false,
+        addedAt: '模拟卷答错 · 已收录待复练'
+      };
+    } else {
+      app.wrongBook[q.id].mastered = false;
+      app.wrongBook[q.id].addedAt = '模拟卷再次答错 · 已置顶待复练';
+    }
+  });
+  rec.wrongSynced = true;
+  saveAppState();
+  renderPlanHome();
+  renderLearnView();
+  showToast(`📥 已将本次模拟答错的 ${wrongQs.length} 道题一键收录至错题本！`);
+}
+
+function resetExamPaper(dayNum) {
+  if (!app.examAttempts || typeof app.examAttempts !== 'object') app.examAttempts = {};
+  delete app.examAttempts[getExamSessionKey(dayNum)];
+  saveAppState();
+  renderLearnView();
+  showToast('🔄 已清空模拟作答记录，可以独立重考本卷！');
+}
+
+function renderExamQuestionCardsHTML(list, dayNum, examRec) {
+  const keys = ['A', 'B', 'C', 'D'];
+  const submitted = !!(examRec && examRec.submitted);
+  const answers = (examRec && examRec.answers) || {};
+  return list.map((q, idx) => {
+    const mod = MODULE_MAP[q.topic] || { code: q.topic.toUpperCase(), title: '' };
+    const chosen = answers[q.id];
+    const hasChosen = chosen !== undefined;
+    const isCorrect = submitted && chosen === q.answer;
+    const lvClass = q.level === 'L1' ? 'pill-green' : (q.level === 'L2' ? 'pill-warn' : 'pill-red');
+    const lvText = getLevelLabel(q.level);
+    return `
+      <div class="card quiz-card">
+        <div class="quiz-meta">
+          <span class="pill ${lvClass}">${escapeHtml(lvText)}</span>
+          <span class="pill pill-blue">${escapeHtml(mod.code)} ${escapeHtml(mod.title)}</span>
+          <span class="pill pill-gray">${escapeHtml(q.regionTag || '省卷通用')}</span>
+          ${!submitted
+            ? (hasChosen ? '<span class="pill pill-blue">● 已选 ' + keys[chosen] + '</span>' : '<span class="pill pill-gray">待作答</span>')
+            : (isCorrect ? '<span class="pill pill-green">✅ 答对</span>' : '<span class="pill pill-red">❌ 答错（选 ' + (hasChosen ? keys[chosen] : '未答') + ' / 正解 ' + keys[q.answer] + '）</span>')}
+        </div>
+        <div class="quiz-stem">${idx + 1}. ${escapeHtml(q.stem)}</div>
+        <div class="options-grid">
+          ${q.options.map((opt, oi) => {
+            let cls = 'opt-btn';
+            if (!submitted) {
+              if (chosen === oi) cls += ' selected';
+            } else {
+              if (oi === q.answer) cls += ' correct';
+              else if (oi === chosen && chosen !== q.answer) cls += ' wrong';
+            }
+            const clickAttr = submitted ? 'disabled' : `onclick="selectExamOption(${dayNum}, '${q.id}', ${oi})"`;
+            return `<button class="${cls}" ${clickAttr}><span class="opt-key">${keys[oi]}</span><span>${escapeHtml(opt)}</span></button>`;
+          }).join('')}
+        </div>
+        ${submitted ? `
+          <div class="analysis-box ${isCorrect ? 'ok' : 'err'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+              <strong>${isCorrect ? '✅ 本题解答正确！' : '❌ 本题答错（正确答案：' + keys[q.answer] + '）'}</strong>
+              <button class="btn btn-outline btn-sm" onclick="jumpToVideoFromQuiz('${q.topic}', ${q.videoJumpSec || 0})">🎬 直达微课 ${formatSec(q.videoJumpSec || 0)}</button>
+            </div>
+            <div><b>标准分步解析：</b>${escapeHtml(q.analysis)}</div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+// 期末 / 阶段综合模拟考日 3 步专属流（独立模拟作答记录 + 交卷后统一诊断）
 function renderExamDayFlow(day) {
   const step = Math.max(1, Math.min(3, app.activeStep || 1));
+  const scopeIds = getPlanScopeModuleIds();
+  const scopeSet = new Set(scopeIds);
+  const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
+  const mockQs = getExamQuestions(scopeMods);
+  const qCount = mockQs.length;
+
   const stepsMeta = [
-    { n: 1, name: '公式与雷区速览', hint: '一页过完本学期核心考点' },
-    { n: 2, name: '6题期末仿真模拟', hint: '严格不超纲 · 实时判分诊断' },
-    { n: 3, name: '本学期错题清零打卡', hint: '终极清零并完成冲刺' }
+    { n: 1, name: '公式与雷区速览', hint: '一页过完本范围核心考点' },
+    { n: 2, name: `${qCount}题仿真模拟`, hint: '独立作答 · 交卷统一诊断' },
+    { n: 3, name: '本范围错题清零打卡', hint: '终极清零并完成冲刺' }
   ];
   const stepper = document.getElementById('learnStepper');
   stepper.className = 'stepper three-step';
   stepper.innerHTML = stepsMeta.map(s => `
     <button class="step-tab ${s.n === step ? 'active' : (s.n < step ? 'done' : '')}" onclick="setLearnStep(${s.n})">
       <span class="step-circle">${s.n < step ? '✓' : s.n}</span>
-      <div><div class="step-name">${s.name}</div><div class="step-hint">${s.hint}</div></div>
+      <div><div class="step-name">${escapeHtml(s.name)}</div><div class="step-hint">${escapeHtml(s.hint)}</div></div>
     </button>
   `).join('');
 
-  const scopeIds = getPlanScopeModuleIds();
-  const scopeSet = new Set(scopeIds);
-  const scopeMods = scopeIds.map(id => MODULE_MAP[id]).filter(Boolean);
   const stage = document.getElementById('learnStageRoot');
 
   if (step === 1) {
     stage.innerHTML = `
       <div class="card">
-        <span class="pill pill-red">期末模拟 Step 1 / 3 · 本学期核心公式与易错雷区一页速览</span>
-        <h3 style="font-size:17px;margin:8px 0 12px;">考前 5 分钟速扫（仅含本计划 ${scopeMods.length} 个模块，零超纲）</h3>
+        <span class="pill pill-red">期末模拟 Step 1 / 3 · 本范围核心公式与易错雷区一页速览</span>
+        <h3 style="font-size:17px;margin:8px 0 12px;">考前 5 分钟速扫（按当前教材聚焦 ${scopeMods.length} 个模块）</h3>
         ${scopeMods.map(m => {
           const L = LESSONS[m.id];
           const formulas = (L && L.notes ? L.notes.map(n => n.formula).filter(Boolean) : []);
           return `
             <div style="border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--surface-soft);">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-                <strong style="font-size:14px;">${m.icon || ''} ${m.code} ${m.title}</strong>
+                <strong style="font-size:14px;">${escapeHtml(m.icon || '')} ${escapeHtml(m.code)} ${escapeHtml(m.title)}</strong>
                 <button class="btn btn-outline btn-sm" onclick="jumpFreeModule('${m.id}', 2)">🔬 快速看实验</button>
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
-                ${formulas.map(f => `<span class="note-formula">${f}</span>`).join('')}
+                ${formulas.map(f => `<span class="note-formula">${escapeHtml(f)}</span>`).join('')}
               </div>
-              <div style="font-size:12px;color:var(--primary-dark);font-weight:700;">🎯 口诀：${L ? L.mantra : ''}</div>
-              ${L && L.pitfalls && L.pitfalls[0] ? `<div style="font-size:12px;color:var(--ink-2);margin-top:4px;">⚠️ 雷区：${L.pitfalls[0].trap} → <b>${L.pitfalls[0].fix}</b></div>` : ''}
+              <div style="font-size:12px;color:var(--primary-dark);font-weight:700;">🎯 口诀：${escapeHtml(L ? L.mantra : '')}</div>
+              ${L && L.pitfalls && L.pitfalls[0] ? `<div style="font-size:12px;color:var(--ink-2);margin-top:4px;">⚠️ 雷区：${escapeHtml(L.pitfalls[0].trap)} → <b>${escapeHtml(L.pitfalls[0].fix)}</b></div>` : ''}
             </div>
           `;
         }).join('')}
         <div class="step-footer-bar">
-          <span style="font-size:12px;color:var(--ink-3);">公式口诀已就位，开始 6 题期末仿真检测！</span>
-          <button class="btn btn-primary btn-lg" onclick="setLearnStep(2)">开始本学期 6 题期末仿真模拟 →</button>
+          <span style="font-size:12px;color:var(--ink-3);">公式口诀已就位，进入 ${qCount} 题独立仿真模拟（交卷前不回显答案与解析）！</span>
+          <button class="btn btn-primary btn-lg" onclick="setLearnStep(2)">开始本范围 ${qCount} 题仿真小测 →</button>
         </div>
       </div>
     `;
   } else if (step === 2) {
-    // 严格从本计划 scopeMods 按模块跨章轮询抽 6 题（优先 L2/L3 期末与真题难度，再补 L1）
-    const buckets = scopeMods.map(m => {
-      const mqs = QUESTIONS.filter(q => q.topic === m.id);
-      return [...mqs.filter(q => q.level === 'L3'), ...mqs.filter(q => q.level === 'L2'), ...mqs.filter(q => q.level === 'L1')];
-    });
-    const mock6 = [];
-    for (let r = 0; mock6.length < 6 && r < 4; r++) {
-      for (const b of buckets) {
-        if (b[r] && mock6.length < 6) mock6.push(b[r]);
-      }
-    }
-    const answered = mock6.filter(q => app.attempts[q.id]);
-    const okCnt = answered.filter(q => app.attempts[q.id].correct).length;
-    const simScore = answered.length ? Math.round((okCnt / mock6.length) * 100) : 0;
-    const weakSet = new Set(answered.filter(q => !app.attempts[q.id].correct).map(q => q.topic));
+    const examRec = getExamRecord(day.dayNum);
+    const answers = examRec.answers || {};
+    const pickedCnt = mockQs.filter(q => answers[q.id] !== undefined).length;
+    const submitted = !!examRec.submitted;
+    const okCnt = submitted ? mockQs.filter(q => answers[q.id] === q.answer).length : 0;
+    const wrongQs = submitted ? mockQs.filter(q => answers[q.id] !== q.answer) : [];
+    const simScore = (submitted && qCount > 0) ? Math.round((okCnt / qCount) * 100) : 0;
+    const weakSet = new Set(wrongQs.map(q => q.topic));
     const weakNames = [...weakSet].map(id => MODULE_MAP[id] ? `${MODULE_MAP[id].code} ${MODULE_MAP[id].title}` : id);
 
     stage.innerHTML = `
       <div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,#fff7ed,#eff6ff);border-color:#fed7aa;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
           <div>
-            <span class="pill pill-red">期末模拟 Step 2 / 3 · 本学期 6 题仿真小测</span>
-            <h3 style="font-size:16px;margin-top:6px;">已作答 ${answered.length}/${mock6.length} 题 · 仿真折算分：<span style="color:var(--primary);font-size:20px;">${answered.length ? simScore + ' 分' : '待作答'}</span></h3>
+            <span class="pill pill-red">期末模拟 Step 2 / 3 · 本范围 ${qCount} 题仿真小测（独立模拟记录）</span>
+            ${!submitted
+              ? `<h3 style="font-size:16px;margin-top:6px;">已勾选 ${pickedCnt}/${qCount} 题 · <span style="color:var(--ink-2);font-size:14px;">交卷前隐藏答案与解析，请独立作答</span></h3>`
+              : `<h3 style="font-size:16px;margin-top:6px;">本次答对 ${okCnt}/${qCount} 题 · 仿真折算分：<span style="color:var(--primary);font-size:20px;">${simScore} 分</span></h3>`}
           </div>
-          <div style="font-size:12px;color:var(--ink-2);">
-            ${weakNames.length ? `⚠️ 模拟暴露薄弱模块：<b style="color:var(--danger);">${weakNames.join('、')}</b>` : (answered.length === mock6.length ? '<b style="color:var(--success);">🎉 全对满分！本学期考点稳拿！</b>' : '严格仅抽本学期模块，零超纲！')}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${submitted && wrongQs.length > 0
+              ? (examRec.wrongSynced
+                ? '<span class="pill pill-green">✅ 本次错题已收录至错题本</span>'
+                : `<button class="btn btn-warn btn-sm" onclick="syncExamWrongsToBook(${day.dayNum})">📥 一键收录 ${wrongQs.length} 道错题至错题本</button>`)
+              : ''}
+            ${(submitted || pickedCnt > 0)
+              ? `<button class="btn btn-outline btn-sm" onclick="resetExamPaper(${day.dayNum})">🔄 重置重考本卷</button>`
+              : ''}
           </div>
         </div>
+        ${submitted ? `
+          <div style="margin-top:10px;padding-top:10px;border-top:1px dashed #fdba74;font-size:12px;color:var(--ink-2);">
+            ${weakNames.length
+              ? `⚠️ <b>本次模拟暴露薄弱模块：</b><b style="color:var(--danger);">${escapeHtml(weakNames.join('、'))}</b>（建议一键收录错题后前往 Step 3 集中复盘）`
+              : '<b style="color:var(--success);">🎉 本卷全对满分！当前所选范围核心考点掌握扎实！</b>'}
+          </div>
+        ` : ''}
       </div>
-      ${renderQuestionCardsHTML(mock6, true)}
+      ${renderExamQuestionCardsHTML(mockQs, day.dayNum, examRec)}
       <div class="card">
         <div class="step-footer-bar" style="margin-top:0;padding-top:0;border-top:none;">
           <button class="btn btn-outline" onclick="setLearnStep(1)">← 回看公式速览</button>
-          <button class="btn btn-primary btn-lg" onclick="setLearnStep(3)">去清零本学期错题并打卡 →</button>
+          ${!submitted
+            ? `<button class="btn btn-primary btn-lg" onclick="submitExamPaper(${day.dayNum})">📝 交卷并查看诊断（已答 ${pickedCnt}/${qCount}）</button>`
+            : `<button class="btn btn-primary btn-lg" onclick="setLearnStep(3)">去清零本范围错题并打卡 →</button>`}
         </div>
       </div>
     `;
@@ -1910,13 +2293,13 @@ function renderExamDayFlow(day) {
     const scopedPending = Object.values(app.wrongBook).filter(w => !w.mastered && QUESTION_MAP[w.qid] && scopeSet.has(QUESTION_MAP[w.qid].topic));
     stage.innerHTML = `
       <div class="card">
-        <span class="pill pill-green">期末模拟 Step 3 / 3 · 本学期未攻克错题终极清零</span>
-        <h3 style="font-size:18px;margin:8px 0 10px;">📓 本学期待清错题（${scopedPending.length} 题 · 严格不超纲）</h3>
+        <span class="pill pill-green">期末模拟 Step 3 / 3 · 本范围未攻克错题终极清零</span>
+        <h3 style="font-size:18px;margin:8px 0 10px;">📓 本范围待清错题（${scopedPending.length} 题）</h3>
         ${scopedPending.length
           ? scopedPending.map(w => renderWrongCardHTML(w)).join('')
-          : '<div class="insight-banner success" style="margin-top:0;">🏆 太强了！本学期范围内的错题已全部清零，考前信心满满！</div>'}
+          : '<div class="insight-banner success" style="margin-top:0;">🏆 太棒了！当前计划范围内的错题已全部清零，考前信心满满！</div>'}
         <div class="step-footer-bar">
-          <button class="btn btn-outline" onclick="setLearnStep(2)">← 返回 6 题仿真模拟</button>
+          <button class="btn btn-outline" onclick="setLearnStep(2)">← 返回 ${qCount} 题仿真模拟</button>
           <button class="btn btn-success btn-lg" onclick="completeCurrentDay(${day.dayNum})">${isDone ? `✅ Day ${day.dayNum} 已打卡（查看成就）` : `✅ 完成期末模拟并打卡 Day ${day.dayNum}`}</button>
         </div>
       </div>
@@ -1937,7 +2320,7 @@ function completeCurrentDay(dayNum) {
     <div style="font-size:13px;font-weight:800;margin-bottom:6px;">📈 当前计划进度：${prog.percent}%</div>
     <div class="progress-bar" style="margin-bottom:12px;"><div class="progress-fill" style="width:${prog.percent}%;background:var(--success);"></div></div>
     ${nextD
-      ? `<div style="font-size:12px;color:var(--ink-2);"><b>📅 明日预告（Day ${nextD.dayNum}）：</b>${nextD.title}<br/><span style="color:var(--ink-3);">${nextD.subtitle}（约 ${nextD.estMinutes} 分钟）</span></div>`
+      ? `<div style="font-size:12px;color:var(--ink-2);"><b>📅 明日预告（Day ${nextD.dayNum}）：</b>${escapeHtml(nextD.title)}<br/><span style="color:var(--ink-3);">${escapeHtml(nextD.subtitle)}（约 ${nextD.estMinutes} 分钟）</span></div>`
       : `<div style="font-size:13px;color:var(--success);font-weight:800;">🏆 恭喜你完成了整个学习计划的全部天数！可以在首页开启一轮 5 天考前复习巩固冲刺！</div>`}
   `;
   const nextBtn = document.getElementById('ciNextBtn');
@@ -1981,7 +2364,7 @@ function updateVideoUI() {
   document.getElementById('timelineFill').style.width = Math.min(100, (videoTime / dur) * 100) + '%';
   document.getElementById('playBtn').textContent = videoPlaying ? '⏸' : '▶';
   document.getElementById('videoChapters').innerHTML = chs.map((c, i) => `
-    <button class="chapter-pill ${i === idx ? 'active' : ''}" onclick="jumpVideoTo(${c.start})">${c.label}</button>
+    <button class="chapter-pill ${i === idx ? 'active' : ''}" onclick="jumpVideoTo(${c.start})">${escapeHtml(c.label)}</button>
   `).join('');
 }
 
@@ -2029,16 +2412,16 @@ function renderQuestionCardsHTML(list, inlineLearn) {
     const mod = MODULE_MAP[q.topic] || { code: q.topic.toUpperCase(), title: '' };
     const att = app.attempts[q.id];
     const lvClass = q.level === 'L1' ? 'pill-green' : (q.level === 'L2' ? 'pill-warn' : 'pill-red');
-    const lvText = q.level === 'L1' ? 'L1 基础' : (q.level === 'L2' ? 'L2 变式' : 'L3 广东中考真题');
+    const lvText = getLevelLabel(q.level);
     return `
       <div class="card quiz-card">
         <div class="quiz-meta">
-          <span class="pill ${lvClass}">${lvText}</span>
-          <span class="pill pill-blue">${mod.code} ${mod.title}</span>
-          <span class="pill pill-gray">${q.regionTag || '省卷通用'}</span>
+          <span class="pill ${lvClass}">${escapeHtml(lvText)}</span>
+          <span class="pill pill-blue">${escapeHtml(mod.code)} ${escapeHtml(mod.title)}</span>
+          <span class="pill pill-gray">${escapeHtml(q.regionTag || '省卷通用')}</span>
           ${att ? (att.correct ? '<span class="pill pill-green">✅ 已答对</span>' : '<span class="pill pill-red">📓 已进错题本</span>') : ''}
         </div>
-        <div class="quiz-stem">${idx + 1}. ${q.stem}</div>
+        <div class="quiz-stem">${idx + 1}. ${escapeHtml(q.stem)}</div>
         <div class="options-grid">
           ${q.options.map((opt, oi) => {
             let cls = 'opt-btn';
@@ -2046,7 +2429,7 @@ function renderQuestionCardsHTML(list, inlineLearn) {
               if (oi === q.answer) cls += ' correct';
               else if (oi === att.chosen && !att.correct) cls += ' wrong';
             }
-            return `<button class="${cls}" onclick="answerQuestion('${q.id}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${opt}</span></button>`;
+            return `<button class="${cls}" onclick="answerQuestion('${q.id}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${escapeHtml(opt)}</span></button>`;
           }).join('')}
         </div>
         ${att ? `
@@ -2058,7 +2441,7 @@ function renderQuestionCardsHTML(list, inlineLearn) {
                 ${!att.correct && !inlineLearn ? `<button class="btn btn-primary btn-sm" onclick="setBankTab('wrong')">去错题本举一反三 →</button>` : ''}
               </div>
             </div>
-            <div><b>考点分步解析：</b>${q.analysis}</div>
+            <div><b>考点分步解析：</b>${escapeHtml(q.analysis)}</div>
           </div>
         ` : ''}
       </div>
@@ -2078,8 +2461,8 @@ function renderWrongCardHTML(wb) {
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <span class="pill ${wb.mastered ? 'pill-green' : 'pill-red'}">${wb.mastered ? '✅ 已攻克' : '🔥 待巩固'}</span>
-          <span class="pill pill-blue">${mod.code} ${mod.title}</span>
-          <span style="font-size:11px;color:var(--ink-3);">${wb.addedAt}</span>
+          <span class="pill pill-blue">${escapeHtml(mod.code)} ${escapeHtml(mod.title)}</span>
+          <span style="font-size:11px;color:var(--ink-3);">${escapeHtml(wb.addedAt)}</span>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn btn-outline btn-sm" onclick="jumpToVideoFromQuiz('${q.topic}', ${q.videoJumpSec || 0})">🎬 看原微课</button>
@@ -2087,18 +2470,18 @@ function renderWrongCardHTML(wb) {
           <button class="btn ${wb.mastered ? 'btn-outline' : 'btn-success'} btn-sm" onclick="toggleMasterWrong('${wb.qid}')">${wb.mastered ? '撤销攻克' : '✓ 标记已攻克'}</button>
         </div>
       </div>
-      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">原错题：${q.stem}</div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">原错题：${escapeHtml(q.stem)}</div>
       <div style="font-size:12px;color:var(--ink-2);background:var(--surface-soft);padding:9px 11px;border-radius:8px;">
-        <b>正确答案（${keys[q.answer]}）：</b>${q.options[q.answer]}<br/>
-        <b>考点解析：</b>${q.analysis}
+        <b>正确答案（${keys[q.answer]}）：</b>${escapeHtml(q.options[q.answer])}<br/>
+        <b>考点解析：</b>${escapeHtml(q.analysis)}
       </div>
       <div class="tag-row">
         <span style="font-size:12px;font-weight:700;color:var(--ink-3);">4维错因归因：</span>
-        ${ERROR_REASONS.map(r => `<button class="reason-tag ${wb.reason === r ? 'active' : ''}" onclick="setWrongReason('${wb.qid}', '${r}')">${r}</button>`).join('')}
+        ${ERROR_REASONS.map(r => `<button class="reason-tag ${wb.reason === r ? 'active' : ''}" onclick="setWrongReason('${wb.qid}', '${r}')">${escapeHtml(r)}</button>`).join('')}
       </div>
       ${vOpen && q.variant ? `
         <div class="variant-panel">
-          <div style="font-size:13px;font-weight:800;color:var(--purple);margin-bottom:8px;">【举一反三同类变式】${q.variant.stem}</div>
+          <div style="font-size:13px;font-weight:800;color:var(--purple);margin-bottom:8px;">【举一反三同类变式】${escapeHtml(q.variant.stem)}</div>
           <div class="options-grid">
             ${q.variant.options.map((opt, oi) => {
               let cls = 'opt-btn';
@@ -2106,10 +2489,10 @@ function renderWrongCardHTML(wb) {
                 if (oi === q.variant.answer) cls += ' correct';
                 else if (oi === vAtt.chosen && !vAtt.correct) cls += ' wrong';
               }
-              return `<button class="${cls}" onclick="answerVariant('${wb.qid}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${opt}</span></button>`;
+              return `<button class="${cls}" onclick="answerVariant('${wb.qid}', ${oi})"><span class="opt-key">${keys[oi]}</span><span>${escapeHtml(opt)}</span></button>`;
             }).join('')}
           </div>
-          ${vAtt ? `<div class="analysis-box ${vAtt.correct ? 'ok' : 'err'}" style="margin-top:10px;"><b>${vAtt.correct ? '🎉 变式通关！同类母题已掌握' : '❌ 仍有偏差（正确答案：' + keys[q.variant.answer] + '）'}</b><br/>${q.variant.analysis}</div>` : ''}
+          ${vAtt ? `<div class="analysis-box ${vAtt.correct ? 'ok' : 'err'}" style="margin-top:10px;"><b>${vAtt.correct ? '✅ 本次变式答对，建议结合母题思路完成复盘' : '❌ 仍有偏差（正确答案：' + keys[q.variant.answer] + '）'}</b><br/>${escapeHtml(q.variant.analysis)}</div>` : ''}
         </div>
       ` : ''}
     </div>
@@ -2158,7 +2541,7 @@ function answerVariant(qid, oi) {
   const q = QUESTION_MAP[qid]; if (!q || !q.variant) return;
   const ok = oi === q.variant.answer;
   variantChoice[qid] = { chosen: oi, correct: ok };
-  if (ok && app.wrongBook[qid]) { app.wrongBook[qid].variantDone = true; saveAppState(); showToast('🎉 变式题答对！点击「标记已攻克」清零错题'); }
+  if (ok && app.wrongBook[qid]) { app.wrongBook[qid].variantDone = true; saveAppState(); showToast('✅ 本次变式答对，建议结合母题思路完成复盘，确认后可点击「标记已攻克」'); }
   else showToast('变式题答错了，对照解析再练一次！');
   refreshWrongPanels();
 }
@@ -2196,16 +2579,24 @@ function renderBankView() {
     ? items.map(w => renderWrongCardHTML(w)).join('')
     : `<div class="card" style="text-align:center;padding:34px;">🎉 当前暂无未清错题！回到「今日计划」继续按天通关吧。</div>`;
 
-  // Full 120 bank
+  // 60 main questions + 60 companion variants bank
+  const variantTotal = QUESTIONS.filter(q => q.variant).length;
+  const bankBanner = document.getElementById('bankCountBanner');
+  if (bankBanner) {
+    bankBanner.innerHTML = `
+      <span>📚 <b>题库构成：</b>主问题 <b>${QUESTIONS.length}</b> 道 + 举一反三配套变式 <b>${variantTotal}</b> 道（错题本内点开「举一反三」即可练习对应变式）</span>
+      <span class="pill pill-gray">L1 基础过关 · L2 变式提升 · L3 综合进阶（广东中考风格）</span>
+    `;
+  }
   const sel = document.getElementById('quizModuleSelect');
-  sel.innerHTML = `<option value="all">全部 15 模块（${QUESTIONS.length} 主体题）</option>` +
-    MODULES.map(m => `<option value="${m.id}">${m.code} ${m.title}（4题）</option>`).join('');
+  sel.innerHTML = `<option value="all">全部 15 模块（${QUESTIONS.length} 主问题 + ${variantTotal} 配套变式）</option>` +
+    MODULES.map(m => `<option value="${m.id}">${escapeHtml(m.code)} ${escapeHtml(m.title)}（4主问题+4变式）</option>`).join('');
   sel.value = app.quizTopic;
   document.querySelectorAll('[data-qlevel]').forEach(b => b.classList.toggle('active', b.dataset.qlevel === app.quizLevel));
 
   const attList = Object.values(app.attempts);
   const okCnt = attList.filter(a => a.correct).length;
-  document.getElementById('quizScoreSummary').textContent = `已答 ${attList.length}/${QUESTIONS.length} 题 · 正确率 ${attList.length ? Math.round(okCnt / attList.length * 100) + '%' : '--'}`;
+  document.getElementById('quizScoreSummary').textContent = `主问题已答 ${attList.length}/${QUESTIONS.length} 题 · 正确率 ${attList.length ? Math.round(okCnt / attList.length * 100) + '%' : '--'}`;
 
   const filtered = QUESTIONS.filter(q => (app.quizTopic === 'all' || q.topic === app.quizTopic) && (app.quizLevel === 'all' || q.level === app.quizLevel));
   document.getElementById('quizList').innerHTML = renderQuestionCardsHTML(filtered, false);
@@ -2219,13 +2610,14 @@ function renderParentReport() {
 
   const scopeIds = getPlanScopeModuleIds();
   const scopedAtoms = getScopedAtomsStats(scopeIds);
+  const allAtoms = getTotalAtomsStats();
   const examStatTxt = plan.stats.examDaysCount ? ` + ${plan.stats.examDaysCount} 模拟考日` : '';
   document.getElementById('parentStudentMeta').textContent = `初三 · ${ed.desc} · ${reg.name}（${reg.rule}）`;
   document.getElementById('parentPlanCard').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
       <div>
-        <span class="pill pill-blue">📅 正在执行：${plan.scopeLabel || '自定义计划'}</span>
-        <strong style="font-size:15px;margin-left:6px;">${plan.name}</strong>
+        <span class="pill pill-blue">📅 正在执行：${escapeHtml(plan.scopeLabel || '自定义计划')}</span>
+        <strong style="font-size:15px;margin-left:6px;">${escapeHtml(plan.name)}</strong>
       </div>
       <span class="pill pill-green">🔥 已连续打卡 ${prog.streakDays} 天</span>
     </div>
@@ -2235,8 +2627,8 @@ function renderParentReport() {
     </div>
     <div style="font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:14px;">
       <span>已完成：<b>${prog.completedCount} / ${prog.totalDays} 天</b></span>
-      <span>本计划知识点：<b>${scopedAtoms.done} / ${scopedAtoms.total}</b></span>
-      <span>预计达成：<b>${prog.expectedFinishLabel}</b></span>
+      <span>本计划知识点：<b>${scopedAtoms.done} / ${scopedAtoms.total}</b>（原型已实装 ${allAtoms.total} 条，完整版规划 130 条）</span>
+      <span>预计达成：<b>${escapeHtml(prog.expectedFinishLabel)}</b></span>
       <span>排期结构：<b>${plan.stats.studyDaysCount} 学习 + ${plan.stats.reviewDaysCount} 复习${examStatTxt}</b></span>
     </div>
   `;
@@ -2251,16 +2643,18 @@ function renderParentReport() {
   document.getElementById('prConquered').textContent = conq + ' 题';
   document.getElementById('prPending').textContent = pend + ' 题';
 
-  document.getElementById('parentMasteryGroups').innerHTML = GRADE_META.map(g => {
-    const mods = MODULES.filter(m => m.grade === g.key);
+  const gradeGroups = getEditionGradeMeta(app.edition);
+  document.getElementById('parentMasteryGroups').innerHTML = gradeGroups.map(g => {
+    const ids = window.StudyPlanner ? window.StudyPlanner.getModulesForScope(g.key, app.edition) : [];
+    const mods = ids.length ? ids.map(id => MODULE_MAP[id]).filter(Boolean) : MODULES.filter(m => m.grade === g.key);
     return `
       <div class="report-grade-box">
-        <div style="font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px;">${g.title}</div>
+        <div style="font-size:13px;font-weight:800;color:var(--primary-dark);margin-bottom:8px;">${escapeHtml(g.title)}</div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${mods.map(m => {
             const sc = getModuleMastery(m);
             const col = sc >= 80 ? '#10b981' : (sc >= 60 ? '#f59e0b' : '#ef4444');
-            return `<div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:3px;"><span>${m.code} ${m.title}</span><span style="color:${col};">${sc}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${sc}%;background:${col};"></div></div></div>`;
+            return `<div><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;margin-bottom:3px;"><span>${escapeHtml(m.code)} ${escapeHtml(m.title)}</span><span style="color:${col};">${sc}%</span></div><div class="progress-bar"><div class="progress-fill" style="width:${sc}%;background:${col};"></div></div></div>`;
           }).join('')}
         </div>
       </div>
@@ -2270,18 +2664,18 @@ function renderParentReport() {
   const sortedMods = [...MODULES].sort((a, b) => getModuleMastery(a) - getModuleMastery(b)).slice(0, 3);
   const rc = {};
   wbAll.filter(w => !w.mastered).forEach(w => { rc[w.reason] = (rc[w.reason] || 0) + 1; });
-  const rBadges = Object.keys(rc).length ? Object.entries(rc).map(([k, v]) => `<span class="pill pill-warn">${k}（${v}题）</span>`).join(' ') : '<span class="pill pill-green">本周错题已全部清零！</span>';
+  const rBadges = Object.keys(rc).length ? Object.entries(rc).map(([k, v]) => `<span class="pill pill-warn">${escapeHtml(k)}（${v}题）</span>`).join(' ') : '<span class="pill pill-green">本周错题已全部清零！</span>';
 
   document.getElementById('parentWeakSummary').innerHTML = `
-    <div style="margin-bottom:8px;"><b>优先攻坚薄弱模块（Top 3）：</b> ${sortedMods.map(m => `<span class="pill pill-red">${m.code} ${m.title} (${getModuleMastery(m)}%)</span>`).join(' ')}</div>
+    <div style="margin-bottom:8px;"><b>优先攻坚薄弱模块（Top 3）：</b> ${sortedMods.map(m => `<span class="pill pill-red">${escapeHtml(m.code)} ${escapeHtml(m.title)} (${getModuleMastery(m)}%)</span>`).join(' ')}</div>
     <div><b>待清错题 4 维错因分布：</b> ${rBadges}</div>
   `;
 
   document.getElementById('parentExamAdvice').innerHTML = `
-    <b>📍 针对【${reg.name}】下周计划执行建议：</b><br/>
-    1. <b>计划节奏：</b>孩子已坚持打卡 <b>${prog.streakDays} 天</b>，继续按「${plan.name}」每天 15–20 分钟稳步推进，预计 <b>${prog.expectedFinishLabel}</b> 全部通关。<br/>
-    2. <b>考情聚焦：</b>${reg.expNote}。<br/>
-    3. <b>薄弱攻坚：</b>下次遇到「🔁 复习巩固日」时，重点把剩余 ${pend} 道错题点开「举一反三」做完，即可彻底吃透薄弱模块 <b>${sortedMods[0] ? sortedMods[0].code + ' ' + sortedMods[0].title : 'M8 浮力'}</b>。
+    <b>📍 针对【${escapeHtml(reg.name)}】下周计划执行建议：</b><br/>
+    1. <b>计划节奏：</b>孩子已坚持打卡 <b>${prog.streakDays} 天</b>，继续按「${escapeHtml(plan.name)}」每天 15–20 分钟稳步推进，预计 <b>${escapeHtml(prog.expectedFinishLabel)}</b> 全部通关。<br/>
+    2. <b>考情聚焦：</b>${escapeHtml(reg.expNote)}。<br/>
+    3. <b>薄弱攻坚：</b>下次遇到「🔁 复习巩固日」时，重点把剩余 ${pend} 道错题点开「举一反三」做完，即可稳步提升薄弱模块 <b>${sortedMods[0] ? escapeHtml(sortedMods[0].code + ' ' + sortedMods[0].title) : 'M8 浮力'}</b>。
   `;
 }
 
